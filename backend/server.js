@@ -7,6 +7,12 @@ import authRoutes from './routes/auth.js';
 import cartasRoutes from './routes/cartas.js';
 import { rotaNaoEncontrada, tratarErros } from './middlewares/erros.js';
 
+// Sem o segredo não dá para assinar os tokens: avisa logo em vez de falhar no primeiro login
+if (!process.env.JWT_SECRET) {
+  console.error('Defina JWT_SECRET no arquivo backend/.env (veja o .env.example).');
+  process.exit(1);
+}
+
 const app = express();
 const PORTA = process.env.PORT || 3000;
 const PASTA_FRONTEND = fileURLToPath(new URL('../frontend', import.meta.url));
