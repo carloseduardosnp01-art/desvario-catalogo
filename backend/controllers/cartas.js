@@ -197,11 +197,12 @@ export const criar = async (req, res) => {
 // PUT /api/cartas/:id  🔒 — só o dono pode atualizar
 export const atualizar = async (req, res) => {
   try {
+    // Primeiro confere se a carta existe e é do usuário (404/403), depois valida os dados (400)
+    if (!(await buscarCartaDoUsuario(req, res))) return;
     const { erros, carta } = validarCarta(req.body);
     if (erros) {
       return res.status(400).json({ erro: `Dados inválidos: ${erros.join('; ')}.`, detalhes: erros });
     }
-    if (!(await buscarCartaDoUsuario(req, res))) return;
 
     await db.query(
       `UPDATE cartas SET ${COLUNAS.map((coluna) => `${coluna} = ?`).join(', ')} WHERE id = ?`,
