@@ -36,7 +36,7 @@ Qualquer visitante pode **consultar, buscar, filtrar e ordenar** as cartas. Quem
 
 Em Desvario, rios de chá correm morro acima e relógios andam para trás: é o absurdo que mantém o reino vivo e colorido. O **Arquiteto Cinzento** e a **Ordem Cinzenta** (réguas, carimbos e borrachas vivos) querem “corrigir” o mundo, apagando suas cores. O **Sonhador de Tinta**, alguém do nosso mundo que caiu numa poça de tinta, precisa reunir os habitantes do reino em duelos de cartas para salvá-lo.
 
-O banco já vem com as **33 cartas** oficiais do jogo, divididas em quatro categorias (Monstro Normal, Monstro de Efeito, Magia e Armadilha), seis atributos (Chá, Tempo, Tinta, Espelho, Folha e Cinza), seis regiões e dois decks iniciais. Cada usuário logado pode criar novas cartas para o catálogo.
+O banco já vem com as **33 cartas** oficiais do jogo, divididas em quatro categorias (Monstro Normal, Monstro de Efeito, Magia e Armadilha), seis atributos (Chá, Tempo, Tinta, Espelho, Folha e Cinza), seis regiões e dois decks iniciais. Cada usuário logado pode criar novas cartas para o catálogo e montar a sua lista de **cartas favoritas**.
 
 ---
 
@@ -124,7 +124,7 @@ Os dois usuários abaixo são criados pelo `banco.sql`. Também é possível cri
 | Nome | E-mail | Senha | Observação |
 |---|---|---|---|
 | Mestre de Desvario | `mestre@desvario.com` | `desvario123` | Dono das 33 cartas iniciais |
-| Jogador Convidado | `jogador@desvario.com` | `desvario123` | Começa sem cartas: bom para testar que **não** consegue editar cartas de outro usuário |
+| Jogador Convidado | `jogador@desvario.com` | `desvario123` | Começa sem cartas próprias e com 3 favoritas: bom para testar que **não** consegue editar cartas de outro usuário |
 
 ---
 
@@ -149,6 +149,16 @@ Base: `http://localhost:3000/api`. Todas as respostas são JSON. Erros vêm no f
 | `POST` 🔒 | `/cartas` | Cria uma carta. O dono (`usuario_id`) vem **do token**, nunca do corpo | **201** carta criada · **400** dados inválidos · **401** · **500** |
 | `PUT` 🔒 | `/cartas/:id` | Atualiza uma carta do próprio usuário | **200** · **400** · **401** · **403** carta de outro usuário · **404** · **500** |
 | `DELETE` 🔒 | `/cartas/:id` | Exclui uma carta do próprio usuário | **204** sem corpo · **401** · **403** · **404** · **500** |
+
+### Favoritas
+
+Cada usuário tem a sua lista. Todas as rotas exigem token, e o usuário vem **do token**.
+
+| Método | Rota | Descrição | Respostas |
+|---|---|---|---|
+| `GET` 🔒 | `/favoritos` | Lista as cartas favoritas do usuário logado (a mais recente primeiro) | **200** · **401** · **500** |
+| `POST` 🔒 | `/favoritos/:cartaId` | Favorita uma carta | **201** favoritou · **200** já era favorita · **401** · **404** carta inexistente · **500** |
+| `DELETE` 🔒 | `/favoritos/:cartaId` | Tira a carta das favoritas | **204** sem corpo · **401** · **404** não estava nas favoritas · **500** |
 
 **Filtros e ordenação de `GET /cartas`** (todos opcionais e combináveis, executados no SQL com `WHERE … LIKE ?` e `ORDER BY`):
 
@@ -205,7 +215,7 @@ Rotas inexistentes em `/api` respondem **404**, e um corpo JSON malformado respo
 3. Se estiver certa, gera um token com `jwt.sign({ id, nome, email }, JWT_SECRET, { expiresIn: '2h' })`.
 4. O frontend guarda o token no `localStorage` e o envia em toda requisição como `Authorization: Bearer <token>`.
 5. O middleware `exigirLogin` ([backend/middlewares/auth.js](backend/middlewares/auth.js)) protege as rotas de escrita: sem token ou com token inválido/expirado, responde **401**. Com token válido, coloca o usuário em `req.usuario`.
-6. Na criação, o dono da carta é `req.usuario.id`. Na edição e na exclusão, o controller confere se a carta pertence a esse usuário (senão, **403**).
+6. Na criação, o dono da carta é `req.usuario.id`. Na edição e na exclusão, o controller confere se a carta pertence a esse usuário (senão, **403**). As favoritas também são sempre as de `req.usuario.id`.
 
 Ao abrir o site com uma sessão salva, o frontend confirma o token com `GET /api/auth/eu`. Se a API responder 401 a qualquer momento, a sessão é encerrada e a tela de login é aberta.
 
@@ -213,7 +223,10 @@ Ao abrir o site com uma sessão salva, o frontend confirma o token com `GET /api
 
 ## Banco de dados
 
-Duas tabelas relacionadas (1 usuário → N cartas), criadas por [`backend/banco.sql`](backend/banco.sql) com `ENGINE=InnoDB` para a chave estrangeira funcionar:
+Três tabelas relacionadas, criadas por [`backend/banco.sql`](backend/banco.sql) com `ENGINE=InnoDB` para as chaves estrangeiras funcionarem:
+
+- **usuarios → cartas (1 para N):** cada carta tem o usuário que a criou;
+- **usuarios ↔ cartas pela tabela favoritos (N para N):** um usuário favorita várias cartas, e uma carta pode ser favorita de vários usuários.
 
 ```
 usuarios                         cartas
@@ -227,7 +240,15 @@ criado_em   TIMESTAMP      │     atributo, nivel, tipo_monstro, atk, def  (só
                            │     imagem, descricao_arte
                            └──── usuario_id    INT FK → usuarios(id) ON DELETE CASCADE
                                  criado_em, atualizado_em
+
+favoritos
+─────────────────────────────────────────────────────────────
+usuario_id  INT  PK, FK → usuarios(id) ON DELETE CASCADE
+carta_id    INT  PK, FK → cartas(id)   ON DELETE CASCADE
+criado_em   TIMESTAMP
 ```
+
+A chave primária dupla `(usuario_id, carta_id)` impede favoritar a mesma carta duas vezes. Se a carta for excluída, ela sai das favoritas de todo mundo automaticamente (`ON DELETE CASCADE`).
 
 A conexão usa um **pool** do `mysql2/promise` ([backend/db/mysql.js](backend/db/mysql.js)). Como os dados ficam no MySQL, eles continuam lá depois de reiniciar o servidor.
 
@@ -243,8 +264,9 @@ A conexão usa um **pool** do `mysql2/promise` ([backend/db/mysql.js](backend/db
 - **Elementos só para quem está logado:** o botão **+ Nova carta** fica escondido para visitantes. **Editar** e **Excluir** só aparecem nas cartas do próprio usuário.
 - **Criar e editar com o mesmo formulário:** um modal com campo oculto `id` (vazio = criar, preenchido = editar). Os campos de monstro aparecem ou somem conforme a categoria, e os subtipos se ajustam a ela.
 - **Validação antes do envio:** as mesmas regras da API, com a mensagem embaixo de cada campo (`is-invalid` do Bootstrap) e o foco levado ao primeiro erro. A API valida de novo.
+- **Cartas favoritas:** o botão **♡** de cada carta (e o botão **Favoritar** dos detalhes) salva a carta na conta do usuário com `POST /api/favoritos/:id`, e um novo clique tira com `DELETE`. A seção **Minhas cartas favoritas** (link **Favoritas** no menu) mostra a lista vinda de `GET /api/favoritos`. Visitantes que clicam no coração são levados ao login.
 - **Excluir com confirmação:** modal “Excluir a carta …? Esta ação não pode ser desfeita.”
-- **Sem recarregar a página:** depois de criar, editar ou excluir, o catálogo, os decks e as regiões são atualizados com novas requisições.
+- **Sem recarregar a página:** depois de criar, editar, excluir ou favoritar, o catálogo, os decks, as regiões e as favoritas são atualizados com novas requisições.
 - **Mensagens amigáveis:** erros 400, 401, 403, 404 e 500 (e falha de conexão) aparecem em **toasts** e **alerts** do Bootstrap, não só no console. Um 401 encerra a sessão e reabre o login.
 - **Conteúdo do jogo:** apresentação com leque de cartas, história em capítulos, as cinco regiões em abas (com as cartas de cada região vindas da API), regras em accordion e os dois decks montados a partir das cartas cadastradas.
 - **Acessibilidade:** HTML semântico (`header`, `nav`, `main`, `section`, `footer`), link “Pular para o conteúdo”, `label` em todos os campos, mensagens de erro ligadas aos campos por `aria-describedby`, `alt` nas imagens, `aria-live` na contagem e nos avisos, foco visível dourado e contraste AA.
@@ -254,11 +276,11 @@ A conexão usa um **pool** do `mysql2/promise` ([backend/db/mysql.js](backend/db
 
 ## Segurança
 
-- **Consultas parametrizadas:** todo SQL usa `?` (`db.execute(sql, valores)`); nenhum texto do usuário é concatenado na consulta. A ordenação só aceita uma lista fechada de colunas (`id`, `titulo`, `nivel`, `atk`) e `asc`/`desc`.
+- **Consultas parametrizadas:** todo SQL usa `?` (`db.query(sql, valores)`); nenhum texto do usuário é concatenado na consulta. A ordenação só aceita uma lista fechada de colunas (`id`, `titulo`, `nivel`, `atk`) e `asc`/`desc`.
 - **Senhas com hash:** `bcrypt.hash(senha, 10)`; a senha em texto puro nunca é salva nem devolvida.
 - **Segredos fora do Git:** o `.env` (com o `JWT_SECRET` e a senha do banco) está no `.gitignore`; só o `.env.example` vai para o repositório. `node_modules/` e arquivos de credenciais (`key.json`) também estão no `.gitignore`.
 - **CORS configurado:** só as origens listadas em `CORS_ORIGIN` podem chamar a API pelo navegador.
-- **Dono vindo do token:** o `usuario_id` nunca é lido do corpo da requisição, e só o dono altera ou exclui a carta.
+- **Dono vindo do token:** o `usuario_id` nunca é lido do corpo da requisição, só o dono altera ou exclui a carta, e cada usuário só vê e altera as próprias favoritas.
 - **Textos inseridos com `textContent`:** o frontend não usa `innerHTML` com dados da API, o que evita injeção de HTML.
 
 ---
@@ -283,7 +305,11 @@ Os cenários abaixo também estão prontos em [`backend/testes.http`](backend/te
 | 12 | Parar o servidor (Ctrl+C) e rodar `npm run dev` de novo | As cartas criadas continuam lá (dados no MySQL) |
 | 13 | Com o site aberto, parar o servidor e mudar um filtro | Aviso “Não foi possível conectar à API” com botão **Tentar novamente** |
 | 14 | Trocar o token salvo por um inválido e tentar salvar | Toast de sessão expirada e a tela de login abre (API: **401**) |
-| 15 | Conferir o GitHub | Sem `.env`, `key.json` ou `node_modules` no repositório |
+| 15 | Sem login, clicar no **♡** de uma carta | A tela de login abre; `GET /api/favoritos` sem token → **401** |
+| 16 | Logado, clicar no **♡** de uma carta | Coração fica cheio, toast de confirmação e a carta aparece em **Minhas cartas favoritas** (API: **201**) |
+| 17 | Recarregar a página ou entrar de outro computador | As favoritas continuam lá (estão no MySQL, ligadas ao usuário) |
+| 18 | Clicar de novo no **♡** | A carta sai das favoritas (API: **204**) |
+| 19 | Conferir o GitHub | Sem `.env`, `key.json` ou `node_modules` no repositório |
 
 ---
 
@@ -296,7 +322,7 @@ desvario-catalogo/
 ├── frontend/
 │   ├── index.html           # página única (header, nav, main, footer e os modais)
 │   ├── css/style.css        # identidade visual: molduras, atributos, animações
-│   ├── js/main.js           # fetch + async/await: catálogo, login, CRUD e avisos
+│   ├── js/main.js           # fetch + async/await: catálogo, login, CRUD, favoritas e avisos
 │   ├── img/                 # artes das cartas, regiões, atributos e logo
 │   └── fontes/              # Cinzel e Crimson Pro (woff2)
 ├── backend/
@@ -311,10 +337,12 @@ desvario-catalogo/
 │   │   └── erros.js         # 404 de rota inexistente e tratamento de erros
 │   ├── routes/
 │   │   ├── auth.js          # /api/auth
-│   │   └── cartas.js        # /api/cartas
+│   │   ├── cartas.js        # /api/cartas
+│   │   └── favoritos.js     # /api/favoritos
 │   └── controllers/
 │       ├── auth.js          # login, registro e "quem sou eu"
-│       └── cartas.js        # listar, obter, criar, atualizar e remover
+│       ├── cartas.js        # listar, obter, criar, atualizar e remover
+│       └── favoritos.js     # listar, favoritar e desfavoritar
 └── docs/                    # planilha das cartas e descrições das artes
 ```
 
@@ -331,8 +359,9 @@ O arquivo é dividido em blocos numerados, todos com arrow functions:
 7. Detalhes da carta
 8. Formulário de criar e editar
 9. Exclusão
-10. Decks e regiões
-11. Eventos e início
+10. Favoritas
+11. Decks e regiões
+12. Eventos e início
 
 ---
 
