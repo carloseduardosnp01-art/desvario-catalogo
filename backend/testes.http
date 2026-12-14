@@ -1,0 +1,152 @@
+### =====================================================================
+### Testes da API do Desvario (extensão REST Client do VS Code)
+### Clique em "Send Request" acima de cada bloco.
+### =====================================================================
+
+@api = http://localhost:3000/api
+
+### ---------- Leitura (pública) ----------
+
+### Listar todas as cartas
+GET {{api}}/cartas
+
+### Buscar por texto (no título e no resumo) e ordenar pelo título, Z → A
+GET {{api}}/cartas?busca=drag&campo=titulo&ordem=desc
+
+### Filtrar por categoria e deck, ordenando pelo maior Nível
+GET {{api}}/cartas?categoria=Monstro%20de%20Efeito&deck=Ordem%20Cinzenta&campo=nivel&ordem=desc
+
+### Detalhar uma carta
+GET {{api}}/cartas/13
+
+### Carta inexistente → 404
+GET {{api}}/cartas/9999
+
+
+### ---------- Autenticação ----------
+
+### Login com dados faltando → 400
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{}
+
+### Login com senha errada → 401
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "jogador@desvario.com", "senha": "errada" }
+
+### Login válido → 200 + token (o token fica salvo em "login" para os próximos testes)
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "jogador@desvario.com", "senha": "desvario123" }
+
+###
+@token = {{login.response.body.token}}
+
+### Quem sou eu (precisa de token)
+GET {{api}}/auth/eu
+Authorization: Bearer {{token}}
+
+### Criar conta → 201 (troque o e-mail se já existir: 409)
+POST {{api}}/auth/registro
+Content-Type: application/json
+
+{ "nome": "Aluno de Teste", "email": "aluno@teste.com", "senha": "123456" }
+
+
+### ---------- Escrita (protegida) ----------
+
+### Criar SEM token → 401
+POST {{api}}/cartas
+Content-Type: application/json
+
+{ "titulo": "Carta sem login" }
+
+### Criar com token inválido → 401
+POST {{api}}/cartas
+Authorization: Bearer token-falso
+Content-Type: application/json
+
+{ "titulo": "Carta com token falso" }
+
+### Criar com corpo vazio → 400 com a lista do que falta
+POST {{api}}/cartas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Criar carta válida → 201 (o dono vem do token)
+# @name nova
+POST {{api}}/cartas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "titulo": "Gato de Tinteiro",
+  "categoria": "Monstro de Efeito",
+  "subtipo": "Efeito",
+  "atributo": "TINTA",
+  "nivel": 3,
+  "tipo_monstro": "Fera",
+  "atk": 1200,
+  "def": 900,
+  "resumo": "Um gato feito de tinta que pula entre os tinteiros do reino.",
+  "efeito": "Uma vez por turno: compre 1 carta.",
+  "regiao": "Nosso mundo",
+  "deck": "Sonhadores de Desvario",
+  "copias": 2
+}
+
+###
+@novaId = {{nova.response.body.id}}
+
+### Atualizar a própria carta → 200
+PUT {{api}}/cartas/{{novaId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "titulo": "Gato de Tinteiro Dourado",
+  "categoria": "Monstro de Efeito",
+  "subtipo": "Efeito",
+  "atributo": "TINTA",
+  "nivel": 4,
+  "tipo_monstro": "Fera",
+  "atk": 1500,
+  "def": 900,
+  "resumo": "Um gato feito de tinta dourada que pula entre os tinteiros do reino.",
+  "efeito": "Uma vez por turno: compre 1 carta.",
+  "regiao": "Nosso mundo",
+  "deck": "Sonhadores de Desvario",
+  "copias": 2
+}
+
+### Atualizar carta de OUTRO usuário (a 1 é do Mestre) → 403
+PUT {{api}}/cartas/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "titulo": "Tentando editar carta alheia" }
+
+### Atualizar carta inexistente → 400 (corpo incompleto) ou 404 (corpo válido)
+PUT {{api}}/cartas/9999
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "titulo": "Não existe" }
+
+### Excluir a própria carta → 204
+DELETE {{api}}/cartas/{{novaId}}
+Authorization: Bearer {{token}}
+
+### Excluir de novo → 404
+DELETE {{api}}/cartas/{{novaId}}
+Authorization: Bearer {{token}}
+
+### Rota inexistente → 404
+GET {{api}}/qualquer-coisa

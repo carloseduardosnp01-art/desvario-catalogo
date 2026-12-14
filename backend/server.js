@@ -3,6 +3,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { fileURLToPath } from 'node:url';
+import authRoutes from './routes/auth.js';
 import cartasRoutes from './routes/cartas.js';
 import { rotaNaoEncontrada, tratarErros } from './middlewares/erros.js';
 
@@ -24,6 +25,7 @@ app.use((req, res, next) => {
 app.use(express.static(PASTA_FRONTEND));
 
 // Rotas da API e tratamento de erros (sempre por último)
+app.use('/api/auth', authRoutes);
 app.use('/api/cartas', cartasRoutes);
 app.use('/api', rotaNaoEncontrada);
 app.use(tratarErros);
