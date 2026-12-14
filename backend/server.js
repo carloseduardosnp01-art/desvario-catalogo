@@ -1,0 +1,31 @@
+// server.js — enxuto: configura os middlewares, monta as rotas e sobe o servidor
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import { fileURLToPath } from 'node:url';
+import { rotaNaoEncontrada, tratarErros } from './middlewares/erros.js';
+
+const app = express();
+const PORTA = process.env.PORT || 3000;
+const PASTA_FRONTEND = fileURLToPath(new URL('../frontend', import.meta.url));
+
+// CORS: libera apenas as origens do frontend listadas no .env (ex.: Live Server na porta 5500)
+app.use(cors({ origin: (process.env.CORS_ORIGIN || '').split(',').map((origem) => origem.trim()) }));
+app.use(express.json());
+
+// Log simples de cada requisição
+app.use((req, res, next) => {
+  console.log(`${new Date().toLocaleTimeString('pt-BR')} ${req.method} ${req.originalUrl}`);
+  next();
+});
+
+// O próprio Express também entrega o frontend em http://localhost:3000
+app.use(express.static(PASTA_FRONTEND));
+
+// Rotas da API e tratamento de erros (sempre por último)
+app.use('/api', rotaNaoEncontrada);
+app.use(tratarErros);
+
+app.listen(PORTA, () => {
+  console.log(`API do Desvario rodando em http://localhost:${PORTA}`);
+});

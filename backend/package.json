@@ -1,0 +1,24 @@
+{
+  "name": "desvario-api",
+  "version": "1.0.0",
+  "description": "API REST do catálogo de cartas Desvario: O Reino do Avesso (Node.js + Express + MySQL + JWT)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js"
+  },
+  "author": "Carlos Eduardo Pena Fiel Menon de Freitas",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.26.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
