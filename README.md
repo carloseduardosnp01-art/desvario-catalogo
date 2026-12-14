@@ -36,7 +36,7 @@ Qualquer visitante pode **consultar, buscar, filtrar e ordenar** as cartas. Quem
 
 Em Desvario, rios de chá correm morro acima e relógios andam para trás: é o absurdo que mantém o reino vivo e colorido. O **Arquiteto Cinzento** e a **Ordem Cinzenta** (réguas, carimbos e borrachas vivos) querem “corrigir” o mundo, apagando suas cores. O **Sonhador de Tinta**, alguém do nosso mundo que caiu numa poça de tinta, precisa reunir os habitantes do reino em duelos de cartas para salvá-lo.
 
-O banco já vem com as **33 cartas** oficiais do jogo, divididas em quatro categorias (Monstro Normal, Monstro de Efeito, Magia e Armadilha), seis atributos (Chá, Tempo, Tinta, Espelho, Folha e Cinza), seis regiões e dois decks iniciais. Cada usuário logado pode criar novas cartas para o catálogo e montar a sua lista de **cartas favoritas**.
+O banco já vem com as **43 cartas** oficiais do jogo, divididas em quatro categorias (Monstro Normal, Monstro de Efeito, Magia e Armadilha), seis atributos (Chá, Tempo, Tinta, Espelho, Folha e Cinza), seis regiões e dois decks iniciais. Cada usuário logado pode criar novas cartas para o catálogo e montar a sua lista de **cartas favoritas**.
 
 ---
 
@@ -65,7 +65,7 @@ cd desvario-catalogo
 
 ### 2. Criar o banco de dados
 
-O arquivo [`backend/banco.sql`](backend/banco.sql) cria o banco `desvario`, as tabelas `usuarios` e `cartas` e insere os dados iniciais (2 usuários e 33 cartas). Use **uma** das opções:
+O arquivo [`backend/banco.sql`](backend/banco.sql) cria o banco `desvario`, as tabelas `usuarios`, `cartas` e `favoritos` e insere os dados iniciais (2 usuários, 43 cartas e 3 favoritas). Use **uma** das opções:
 
 - **Terminal** (PowerShell, Prompt de Comando ou Bash), na pasta raiz do projeto:
   ```bash
@@ -123,7 +123,7 @@ Os dois usuários abaixo são criados pelo `banco.sql`. Também é possível cri
 
 | Nome | E-mail | Senha | Observação |
 |---|---|---|---|
-| Mestre de Desvario | `mestre@desvario.com` | `desvario123` | Dono das 33 cartas iniciais |
+| Mestre de Desvario | `mestre@desvario.com` | `desvario123` | Dono das 43 cartas iniciais |
 | Jogador Convidado | `jogador@desvario.com` | `desvario123` | Começa sem cartas próprias e com 3 favoritas: bom para testar que **não** consegue editar cartas de outro usuário |
 
 ---
@@ -292,7 +292,7 @@ Os cenários abaixo também estão prontos em [`backend/testes.http`](backend/te
 | # | Teste | Resultado esperado |
 |---|---|---|
 | 1 | Clonar em uma pasta nova e seguir o passo a passo acima | API sobe com `npm run dev` e o site abre em `http://localhost:3000` |
-| 2 | Sem login, abrir o site | As 33 cartas aparecem; não há botões de criar, editar ou excluir |
+| 2 | Sem login, abrir o site | As 43 cartas aparecem; não há botões de criar, editar ou excluir |
 | 3 | Sem login, `POST /api/cartas` direto (pelo `testes.http`) | **401** “Token não informado” |
 | 4 | Login com e-mail ou senha errados | Mensagem “E-mail ou senha incorretos” (API: **401**) |
 | 5 | Login como `jogador@desvario.com` | Nome, e-mail e avatar no menu; botão **+ Nova carta** aparece |
