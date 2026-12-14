@@ -18,8 +18,10 @@
 
 /* ---------- 1. Configuração, estado e elementos da página ---------- */
 
-// Aberto pelo Express (porta 3000): mesma origem. Aberto pelo Live Server: aponta para a API.
-const API_URL = location.port === "3000" ? "/api" : "http://localhost:3000/api";
+// Aberto pelo Express (qualquer PORT do .env): mesma origem.
+// Aberto pelo Live Server (porta 5500) ou direto do arquivo: aponta para a API na porta 3000.
+const abertoForaDoExpress = location.port === "5500" || location.protocol === "file:";
+const API_URL = abertoForaDoExpress ? "http://localhost:3000/api" : "/api";
 const CARTAS_POR_PAGINA = 12;
 const CHAVE_SESSAO = "desvario-sessao";
 const IMAGEM_PADRAO = "img/cartas/sem-arte.svg";
