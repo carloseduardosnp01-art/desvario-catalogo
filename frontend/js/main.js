@@ -32,6 +32,7 @@ const estado = {
   pagina: 1,
   buscaAtual: 0,       // número da busca mais recente (ignora respostas atrasadas)
   cartaAberta: null,   // carta mostrada no modal de detalhes
+  idPedido: null,      // última carta pedida no modal (ignora respostas atrasadas)
   listaDoModal: [],    // lista percorrida por "Anterior" e "Próxima"
   posicaoNoModal: -1,  // posição da carta aberta dentro dessa lista
   cartaParaExcluir: null,
@@ -234,8 +235,12 @@ const restaurarSessao = async () => {
   try {
     salvarSessao({ token: salva.token, usuario: await api.eu() });
   } catch (erro) {
-    encerrarSessao();
-    if (erro.status === 401) avisar("Sua sessão expirou. Entre novamente.", "danger");
+    if (erro.status === 401) {
+      encerrarSessao();
+      avisar("Sua sessão expirou. Entre novamente.", "danger");
+    } else {
+      salvarSessao(salva); // API fora do ar: mantém a sessão salva e deixa o aviso para o catálogo
+    }
   }
 };
 
@@ -254,7 +259,7 @@ const atualizarInterfaceSessao = () => {
     $("#usuario-email").textContent = estado.usuario.email;
     $("#usuario-avatar").textContent = estado.usuario.nome.charAt(0).toUpperCase();
   }
-  if (estado.resultado.length > 0) mostrarPagina();
+  if (listaCartas.childElementCount > 0) mostrarPagina(); // mostra ou esconde Editar/Excluir
   if (estado.cartaAberta) atualizarAcoesDetalhes();
 };
 
@@ -360,6 +365,16 @@ const preencherArte = (imagem, carta, textoAlternativo) => {
   imagem.alt = textoAlternativo;
 };
 
+// Cria a <img> da arte (usada no catálogo, nos decks e nas regiões)
+const criarArte = (classe, carta, textoAlternativo) => {
+  const arte = criarElemento("img", classe);
+  arte.width = 640;
+  arte.height = 640;
+  arte.loading = "lazy";
+  preencherArte(arte, carta, textoAlternativo);
+  return arte;
+};
+
 // Ícone do canto da carta: o atributo (monstros) ou o tipo da carta (Magia e Armadilha)
 const preencherIcone = (icone, carta) => {
   const atributo = ATRIBUTOS[carta.atributo];
@@ -412,11 +427,7 @@ const criarCarta = (carta) => {
   const nivel = criarElemento("p", "carta__nivel");
   preencherNivel(nivel, carta);
 
-  const arte = criarElemento("img", "carta__arte");
-  arte.width = 640;
-  arte.height = 640;
-  arte.loading = "lazy";
-  preencherArte(arte, carta, `Ilustração da carta ${carta.titulo}`);
+  const arte = criarArte("carta__arte", carta, `Ilustração da carta ${carta.titulo}`);
 
   const tipo = ehMonstro(carta) ? `[${carta.categoria}]` : `[Carta de ${carta.categoria}]`;
   const caixa = criarElemento("div", "card-body carta__caixa-texto");
@@ -465,8 +476,9 @@ const montarConsulta = () => {
   return `?${partes.join("&")}`;
 };
 
-// A busca, os filtros e a ordenação são feitos pela API (no SQL)
-const carregarCatalogo = async () => {
+// A busca, os filtros e a ordenação são feitos pela API (no SQL).
+// manterPagina = true depois de salvar ou excluir, para não voltar à página 1.
+const carregarCatalogo = async (manterPagina = false) => {
   const numeroDaBusca = ++estado.buscaAtual;
   mostrarCarregando(statusCatalogo, "Carregando as cartas de Desvario…");
   listaCartas.replaceChildren();
@@ -477,11 +489,11 @@ const carregarCatalogo = async () => {
     const cartas = await api.listar(montarConsulta());
     if (numeroDaBusca !== estado.buscaAtual) return; // já existe uma busca mais nova
     estado.resultado = cartas;
-    estado.pagina = 1;
+    if (!manterPagina) estado.pagina = 1;
     mostrarPagina();
   } catch (erro) {
     if (numeroDaBusca !== estado.buscaAtual) return;
-    mostrarErro(statusCatalogo, "Não foi possível carregar o catálogo.", erro.message, carregarCatalogo);
+    mostrarErro(statusCatalogo, "Não foi possível carregar o catálogo.", erro.message, () => carregarCatalogo());
   }
 };
 
@@ -489,7 +501,7 @@ const carregarCatalogo = async () => {
 let esperaBusca;
 const buscarAoDigitar = () => {
   clearTimeout(esperaBusca);
-  esperaBusca = setTimeout(carregarCatalogo, 300);
+  esperaBusca = setTimeout(() => carregarCatalogo(), 300);
 };
 
 const limparFiltros = () => {
@@ -563,6 +575,7 @@ const abrirDetalhes = async (id) => {
   const estaNoResultado = estado.resultado.some((carta) => carta.id === id);
   estado.listaDoModal = estaNoResultado ? estado.resultado : estado.todas;
   estado.cartaAberta = null;
+  estado.idPedido = id;
   atualizarNavegacao(id);
   atualizarAcoesDetalhes();
 
@@ -572,12 +585,14 @@ const abrirDetalhes = async (id) => {
 
   try {
     const carta = await api.obter(id); // nova requisição: GET /api/cartas/:id
+    if (estado.idPedido !== id) return; // o usuário já pediu outra carta
     estado.cartaAberta = carta;
     preencherDetalhes(carta);
     atualizarAcoesDetalhes();
     $("#detalhe-status").replaceChildren();
     $("#detalhe-conteudo").hidden = false;
   } catch (erro) {
+    if (estado.idPedido !== id) return;
     mostrarErro($("#detalhe-status"), "Não foi possível carregar os detalhes desta carta.", erro.message, () => abrirDetalhes(id));
   }
 };
@@ -704,6 +719,7 @@ const validarCarta = (dados) => {
   if (dados.titulo.length < 3) erros.titulo = "O nome deve ter pelo menos 3 caracteres.";
   if (!inteiroEntre(dados.copias, 1, 3)) erros.copias = "Escolha de 1 a 3 cópias.";
   if (monstro) {
+    if (!dados.atributo) erros.atributo = "Escolha o atributo do monstro.";
     if (!inteiroEntre(dados.nivel, 1, 12)) erros.nivel = "O Nível deve ser um número de 1 a 12.";
     if (dados.tipo_monstro.length < 2) erros.tipo_monstro = "Informe o tipo do monstro.";
     if (!inteiroEntre(dados.atk, 0, 5000)) erros.atk = "O ATK deve ser de 0 a 5000.";
@@ -797,12 +813,7 @@ const carregarTodas = async () => {
 };
 
 // Depois de criar, editar ou excluir: atualiza o catálogo, os decks e as regiões ao mesmo tempo
-const recarregarCartas = async () => {
-  const paginaAtual = estado.pagina;
-  await Promise.all([carregarCatalogo(), carregarTodas()]);
-  estado.pagina = paginaAtual;
-  if (estado.resultado.length > 0) mostrarPagina();
-};
+const recarregarCartas = () => Promise.all([carregarCatalogo(true), carregarTodas()]);
 
 const desenharDecks = () => {
   document.querySelectorAll("[data-deck]").forEach((painel) => {
@@ -830,11 +841,7 @@ const criarMiniCarta = (carta) => {
   botao.setAttribute("data-moldura", MOLDURAS[carta.categoria]);
   botao.setAttribute("data-copias", Math.min(carta.copias, 3));
 
-  const arte = criarElemento("img", "mini-carta__arte");
-  arte.width = 640;
-  arte.height = 640;
-  arte.loading = "lazy";
-  preencherArte(arte, carta, ""); // decorativa: o nome da carta já está escrito no botão
+  const arte = criarArte("mini-carta__arte", carta, ""); // decorativa: o nome da carta já está escrito no botão
 
   const copias = criarElemento("span", "badge rounded-pill mini-carta__copias", `${carta.copias}×`);
   copias.appendChild(criarElemento("span", "visually-hidden", carta.copias === 1 ? " cópia no deck" : " cópias no deck"));
@@ -865,11 +872,7 @@ const criarCartaDaRegiao = (carta) => {
   const botao = criarBotaoModal("", "carta-regiao", "#modal-carta", () => abrirDetalhes(carta.id));
   botao.setAttribute("data-moldura", MOLDURAS[carta.categoria]);
 
-  const arte = criarElemento("img", "carta-regiao__arte");
-  arte.width = 640;
-  arte.height = 640;
-  arte.loading = "lazy";
-  preencherArte(arte, carta, ""); // decorativa: o nome da carta está escrito ao lado
+  const arte = criarArte("carta-regiao__arte", carta, ""); // decorativa: o nome da carta está escrito ao lado
 
   botao.append(arte, criarElemento("span", "carta-regiao__nome", carta.titulo));
   item.appendChild(botao);
@@ -882,7 +885,7 @@ const criarCartaDaRegiao = (carta) => {
 // Busca a cada tecla (com uma pequena espera) e filtros a cada mudança
 campoBusca.addEventListener("input", buscarAoDigitar);
 [selectCampo, selectOrdem, selectCategoria, selectAtributo, selectDeck].forEach((select) => {
-  select.addEventListener("change", carregarCatalogo);
+  select.addEventListener("change", () => carregarCatalogo());
 });
 $("#botao-limpar").addEventListener("click", limparFiltros);
 $("#form-filtros").addEventListener("submit", (evento) => {

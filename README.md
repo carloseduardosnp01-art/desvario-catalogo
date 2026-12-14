@@ -67,11 +67,11 @@ cd desvario-catalogo
 
 O arquivo [`backend/banco.sql`](backend/banco.sql) cria o banco `desvario`, as tabelas `usuarios` e `cartas` e insere os dados iniciais (2 usuários e 33 cartas). Use **uma** das opções:
 
-- **Terminal:**
+- **Terminal** (PowerShell, Prompt de Comando ou Bash), na pasta raiz do projeto:
   ```bash
-  mysql -u root -p < backend/banco.sql
+  mysql -u root -p -e "source backend/banco.sql"
   ```
-  No WampServer, o `mysql.exe` fica em `C:\wamp64\bin\mysql\mysql<versão>\bin\`. Se o usuário `root` não tiver senha, basta apertar Enter quando ela for pedida.
+  No WampServer, o `mysql.exe` fica em `C:\wamp64\bin\mysql\mysql<versão>\bin\` (no PowerShell, chame com `& "C:\wamp64\bin\mysql\mysql<versão>\bin\mysql.exe" -u root -p -e "source backend/banco.sql"`). Se o usuário `root` não tiver senha, basta apertar Enter quando ela for pedida.
 - **phpMyAdmin ou MySQL Workbench:** abra o arquivo `backend/banco.sql` e execute o script inteiro (no phpMyAdmin: aba **Importar**).
 
 > ⚠️ O script apaga e recria as tabelas `usuarios` e `cartas` do banco `desvario`. Rode de novo sempre que quiser voltar aos dados iniciais.

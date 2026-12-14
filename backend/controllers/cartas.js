@@ -24,9 +24,18 @@ const REGIOES = [
 const DECKS = ['Sonhadores de Desvario', 'Ordem Cinzenta'];
 
 const texto = (valor) => String(valor ?? '').trim();
-const inteiroEntre = (valor, minimo, maximo) =>
-  Number.isInteger(Number(valor)) && valor !== '' && valor !== null
-  && Number(valor) >= minimo && Number(valor) <= maximo;
+
+// Aceita só números (ou textos com um número inteiro) dentro do intervalo
+const inteiroEntre = (valor, minimo, maximo) => {
+  const ehNumero = typeof valor === 'number' || (typeof valor === 'string' && /^-?\d+$/.test(valor.trim()));
+  return ehNumero && Number.isInteger(Number(valor)) && Number(valor) >= minimo && Number(valor) <= maximo;
+};
+
+// O id da rota precisa ser um número inteiro positivo ("1abc" não vale)
+const idValido = (id) => /^[1-9]\d*$/.test(id);
+
+// Parâmetro da query string como texto (se vier repetido, ?deck=a&deck=b, usa o primeiro)
+const parametro = (valor) => texto(Array.isArray(valor) ? valor[0] : valor);
 
 // Confere o corpo da requisição. Devolve { erros } ou { carta } com os dados já limpos.
 const validarCarta = (corpo = {}) => {
@@ -80,7 +89,9 @@ const validarCarta = (corpo = {}) => {
 // Busca a carta pelo id e confere se o usuário do token é o dono dela.
 // Responde 404/403 e devolve null quando não pode continuar.
 const buscarCartaDoUsuario = async (req, res) => {
-  const [cartas] = await db.query('SELECT id, usuario_id FROM cartas WHERE id = ?', [req.params.id]);
+  const [cartas] = idValido(req.params.id)
+    ? await db.query('SELECT id, usuario_id FROM cartas WHERE id = ?', [req.params.id])
+    : [[]];
   if (cartas.length === 0) {
     res.status(404).json({ erro: 'Carta não encontrada' });
     return null;
@@ -98,12 +109,21 @@ const SELECT_CARTAS = `
   FROM cartas c
   JOIN usuarios u ON u.id = c.usuario_id`;
 
+// Busca a carta completa (com o nome do autor) para devolver na resposta
+const cartaPorId = async (id) => {
+  const [cartas] = await db.query(`${SELECT_CARTAS} WHERE c.id = ?`, [id]);
+  return cartas[0];
+};
+
 // GET /api/cartas?busca=&ordem=asc|desc&campo=&categoria=&atributo=&deck=
 export const listar = async (req, res) => {
   try {
-    const { busca = '', categoria, atributo, deck } = req.query;
-    const coluna = CAMPOS_ORDENACAO[req.query.campo] ?? CAMPOS_ORDENACAO.id;
-    const ordem = req.query.ordem === 'desc' ? 'DESC' : 'ASC';
+    const busca = parametro(req.query.busca);
+    const categoria = parametro(req.query.categoria);
+    const atributo = parametro(req.query.atributo);
+    const deck = parametro(req.query.deck);
+    const coluna = CAMPOS_ORDENACAO[parametro(req.query.campo)] ?? CAMPOS_ORDENACAO.id;
+    const ordem = parametro(req.query.ordem) === 'desc' ? 'DESC' : 'ASC';
 
     // Cada filtro acrescenta um trecho FIXO de SQL; os valores vão sempre nos marcadores "?"
     const condicoes = ['(c.titulo LIKE ? OR c.resumo LIKE ?)'];
@@ -138,21 +158,15 @@ export const listar = async (req, res) => {
 // GET /api/cartas/:id
 export const obter = async (req, res) => {
   try {
-    const [cartas] = await db.query(`${SELECT_CARTAS} WHERE c.id = ?`, [req.params.id]);
-    if (cartas.length === 0) {
+    const carta = idValido(req.params.id) ? await cartaPorId(req.params.id) : null;
+    if (!carta) {
       return res.status(404).json({ erro: 'Carta não encontrada' });
     }
-    res.status(200).json(cartas[0]);
+    res.status(200).json(carta);
   } catch (erro) {
     console.error(erro);
     res.status(500).json({ erro: 'Não foi possível buscar a carta' });
   }
-};
-
-// Busca a carta completa (com o nome do autor) para devolver na resposta
-const cartaPorId = async (id) => {
-  const [cartas] = await db.query(`${SELECT_CARTAS} WHERE c.id = ?`, [id]);
-  return cartas[0];
 };
 
 // Colunas gravadas no INSERT e no UPDATE (mesma ordem dos valores)

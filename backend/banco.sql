@@ -1,9 +1,14 @@
 -- =====================================================================
 -- Desvario: O Reino do Avesso — script do banco de dados (MySQL 8+)
 -- Cria o banco, as tabelas e alguns registros de exemplo.
--- Como executar:  mysql -u root -p < banco.sql
---          ou:    abrir no MySQL Workbench e executar tudo (raio ⚡)
+-- Como executar (na pasta raiz do projeto):
+--   mysql -u root -p -e "source backend/banco.sql"
+--   ou abrir no MySQL Workbench / phpMyAdmin e executar o script inteiro
 -- =====================================================================
+
+-- Garante que os acentos do arquivo (UTF-8) sejam lidos corretamente,
+-- mesmo em terminais do Windows que usam outra codificação por padrão
+SET NAMES utf8mb4;
 
 CREATE DATABASE IF NOT EXISTS desvario
   CHARACTER SET utf8mb4;
