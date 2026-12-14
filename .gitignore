@@ -1,6 +1,19 @@
+# Dependências (reconstruídas com npm install)
+node_modules/
+
+# Segredos: NUNCA vão para o Git
+.env
+key.json
+*-firebase-adminsdk-*.json
+
+# Logs
+npm-debug.log*
+*.log
+
 # Materiais da disciplina (não fazem parte do projeto)
 Conteudos devweb2/
 Guia Avaliação 1/
+Precisa ser atendido/
 
 # Configurações locais de editor/ferramentas
 .claude/
