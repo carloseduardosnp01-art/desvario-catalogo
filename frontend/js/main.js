@@ -954,22 +954,36 @@ const carregarTodas = async () => {
 // Depois de criar, editar ou excluir: atualiza o catálogo, os decks, as regiões e as favoritas ao mesmo tempo
 const recarregarCartas = () => Promise.all([carregarCatalogo(true), carregarTodas(), carregarFavoritas()]);
 
+// As versões novas dos decks usam os próprios monstros + as Magias e Armadilhas do deck original
+const DECK_ORIGINAL = {
+  "Sonhadores Despertos": "Sonhadores de Desvario",
+  "Ordem do Arquivo": "Ordem Cinzenta",
+};
+
+const cartasDoDeck = (nomeDoDeck) => {
+  const proprias = estado.todas.filter((carta) => carta.deck === nomeDoDeck);
+  const original = DECK_ORIGINAL[nomeDoDeck];
+  if (!original) return proprias;
+  const emprestadas = estado.todas.filter((carta) => carta.deck === original && !ehMonstro(carta));
+  return [...proprias, ...emprestadas];
+};
+
 const desenharDecks = () => {
   document.querySelectorAll("[data-deck]").forEach((painel) => {
     const nomeDoDeck = painel.getAttribute("data-deck");
-    const cartasDoDeck = estado.todas.filter((carta) => carta.deck === nomeDoDeck);
-    const monstros = cartasDoDeck.filter(ehMonstro);
-    const magias = cartasDoDeck.filter((carta) => carta.categoria === "Magia");
-    const armadilhas = cartasDoDeck.filter((carta) => carta.categoria === "Armadilha");
+    const cartas = cartasDoDeck(nomeDoDeck);
+    const monstros = cartas.filter(ehMonstro);
+    const magias = cartas.filter((carta) => carta.categoria === "Magia");
+    const armadilhas = cartas.filter((carta) => carta.categoria === "Armadilha");
 
     const resumo = criarElemento("p", "resumo-deck",
-      `Total: ${somarCopias(cartasDoDeck)} cartas (${somarCopias(monstros)} monstros · `
+      `Total: ${somarCopias(cartas)} cartas (${somarCopias(monstros)} monstros · `
       + `${somarCopias(magias)} magias · ${somarCopias(armadilhas)} armadilhas) · `
-      + `${cartasDoDeck.length} cartas diferentes`);
+      + `${cartas.length} cartas diferentes`);
 
     const mesa = criarElemento("ul", "row row-cols-3 row-cols-sm-4 row-cols-md-6 g-3 list-unstyled mesa-deck");
     mesa.setAttribute("aria-label", `Cartas do deck ${nomeDoDeck}`);
-    mesa.append(...cartasDoDeck.map(criarMiniCarta));
+    mesa.append(...cartas.map(criarMiniCarta));
     painel.replaceChildren(resumo, mesa);
   });
 };

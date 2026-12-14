@@ -492,6 +492,8 @@
               <option value="">Todos</option>
               <option value="Sonhadores de Desvario">Sonhadores de Desvario</option>
               <option value="Ordem Cinzenta">Ordem Cinzenta</option>
+              <option value="Sonhadores Despertos">Sonhadores Despertos</option>
+              <option value="Ordem do Arquivo">Ordem do Arquivo</option>
             </select>
           </div>
         </form>
@@ -662,8 +664,9 @@
     <!-- ===================== DECKS (abas, montadas a partir dos dados) ===================== -->
     <section id="decks" class="secao secao-decks" aria-labelledby="titulo-decks">
       <div class="container">
-        <h2 id="titulo-decks" class="titulo-secao">Decks iniciais</h2>
+        <h2 id="titulo-decks" class="titulo-secao">Decks</h2>
         <p>Os decks reúnem as cartas cadastradas no catálogo. Cada pilha mostra quantas cópias da carta estão no deck; selecione uma carta para ver os detalhes.</p>
+        <p><strong>Sonhadores Despertos</strong> e <strong>Ordem do Arquivo</strong> são versões novas dos dois decks iniciais: trocam todos os monstros pelos da expansão e mantêm as Magias e Armadilhas do deck original.</p>
 
         <ul class="nav nav-pills mb-3" id="abas-decks" role="tablist">
           <li class="nav-item" role="presentation">
@@ -674,12 +677,24 @@
             <button class="nav-link" id="aba-cinzenta" data-bs-toggle="pill" data-bs-target="#painel-cinzenta"
                     type="button" role="tab" aria-controls="painel-cinzenta" aria-selected="false">Ordem Cinzenta</button>
           </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="aba-despertos" data-bs-toggle="pill" data-bs-target="#painel-despertos"
+                    type="button" role="tab" aria-controls="painel-despertos" aria-selected="false">Sonhadores Despertos</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="aba-arquivo" data-bs-toggle="pill" data-bs-target="#painel-arquivo"
+                    type="button" role="tab" aria-controls="painel-arquivo" aria-selected="false">Ordem do Arquivo</button>
+          </li>
         </ul>
         <div class="tab-content">
           <div class="tab-pane fade show active" id="painel-sonhadores" role="tabpanel" aria-labelledby="aba-sonhadores" tabindex="0"
                data-deck="Sonhadores de Desvario"></div>
           <div class="tab-pane fade" id="painel-cinzenta" role="tabpanel" aria-labelledby="aba-cinzenta" tabindex="0"
                data-deck="Ordem Cinzenta"></div>
+          <div class="tab-pane fade" id="painel-despertos" role="tabpanel" aria-labelledby="aba-despertos" tabindex="0"
+               data-deck="Sonhadores Despertos"></div>
+          <div class="tab-pane fade" id="painel-arquivo" role="tabpanel" aria-labelledby="aba-arquivo" tabindex="0"
+               data-deck="Ordem do Arquivo"></div>
         </div>
       </div>
     </section>
@@ -1017,6 +1032,8 @@
               <select id="carta-deck" name="deck" class="form-select" required aria-describedby="erro-deck">
                 <option value="Sonhadores de Desvario">Sonhadores de Desvario</option>
                 <option value="Ordem Cinzenta">Ordem Cinzenta</option>
+                <option value="Sonhadores Despertos">Sonhadores Despertos</option>
+                <option value="Ordem do Arquivo">Ordem do Arquivo</option>
               </select>
               <div class="invalid-feedback" id="erro-deck"></div>
             </div>

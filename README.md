@@ -36,7 +36,7 @@ Qualquer visitante pode **consultar, buscar, filtrar e ordenar** as cartas. Quem
 
 Em Desvario, rios de chá correm morro acima e relógios andam para trás: é o absurdo que mantém o reino vivo e colorido. O **Arquiteto Cinzento** e a **Ordem Cinzenta** (réguas, carimbos e borrachas vivos) querem “corrigir” o mundo, apagando suas cores. O **Sonhador de Tinta**, alguém do nosso mundo que caiu numa poça de tinta, precisa reunir os habitantes do reino em duelos de cartas para salvá-lo.
 
-O banco já vem com as **43 cartas** oficiais do jogo, divididas em quatro categorias (Monstro Normal, Monstro de Efeito, Magia e Armadilha), seis atributos (Chá, Tempo, Tinta, Espelho, Folha e Cinza), seis regiões e dois decks iniciais. Cada usuário logado pode criar novas cartas para o catálogo e montar a sua lista de **cartas favoritas**.
+O banco já vem com as **53 cartas** oficiais do jogo, divididas em quatro categorias (Monstro Normal, Monstro de Efeito, Magia e Armadilha), seis atributos (Chá, Tempo, Tinta, Espelho, Folha e Cinza), seis regiões e quatro decks: os dois iniciais (**Sonhadores de Desvario** e **Ordem Cinzenta**) e as versões novas com os monstros da expansão (**Sonhadores Despertos** e **Ordem do Arquivo**), que mantêm as Magias e Armadilhas do deck original. Cada usuário logado pode criar novas cartas para o catálogo e montar a sua lista de **cartas favoritas**.
 
 ---
 
@@ -65,7 +65,7 @@ cd desvario-catalogo
 
 ### 2. Criar o banco de dados
 
-O arquivo [`backend/banco.sql`](backend/banco.sql) cria o banco `desvario`, as tabelas `usuarios`, `cartas` e `favoritos` e insere os dados iniciais (2 usuários, 43 cartas e 3 favoritas). Use **uma** das opções:
+O arquivo [`backend/banco.sql`](backend/banco.sql) cria o banco `desvario`, as tabelas `usuarios`, `cartas` e `favoritos` e insere os dados iniciais (2 usuários, 53 cartas e 3 favoritas). Use **uma** das opções:
 
 - **Terminal** (PowerShell, Prompt de Comando ou Bash), na pasta raiz do projeto:
   ```bash
@@ -123,7 +123,7 @@ Os dois usuários abaixo são criados pelo `banco.sql`. Também é possível cri
 
 | Nome | E-mail | Senha | Observação |
 |---|---|---|---|
-| Mestre de Desvario | `mestre@desvario.com` | `desvario123` | Dono das 43 cartas iniciais |
+| Mestre de Desvario | `mestre@desvario.com` | `desvario123` | Dono das 53 cartas iniciais |
 | Jogador Convidado | `jogador@desvario.com` | `desvario123` | Começa sem cartas próprias e com 3 favoritas: bom para testar que **não** consegue editar cartas de outro usuário |
 
 ---
@@ -169,7 +169,7 @@ Cada usuário tem a sua lista. Todas as rotas exigem token, e o usuário vem **d
 | `ordem` | `asc` (padrão) ou `desc` | `?campo=nivel&ordem=desc` |
 | `categoria` | `Monstro Normal`, `Monstro de Efeito`, `Magia` ou `Armadilha` | `?categoria=Magia` |
 | `atributo` | `CHÁ`, `TEMPO`, `TINTA`, `ESPELHO`, `FOLHA` ou `CINZA` | `?atributo=TINTA` |
-| `deck` | `Sonhadores de Desvario` ou `Ordem Cinzenta` | `?deck=Ordem%20Cinzenta` |
+| `deck` | `Sonhadores de Desvario`, `Ordem Cinzenta`, `Sonhadores Despertos` ou `Ordem do Arquivo` | `?deck=Ordem%20Cinzenta` |
 
 **Corpo de `POST` e `PUT /cartas`:**
 
@@ -268,7 +268,7 @@ A conexão usa um **pool** do `mysql2/promise` ([backend/db/mysql.js](backend/db
 - **Excluir com confirmação:** modal “Excluir a carta …? Esta ação não pode ser desfeita.”
 - **Sem recarregar a página:** depois de criar, editar, excluir ou favoritar, o catálogo, os decks, as regiões e as favoritas são atualizados com novas requisições.
 - **Mensagens amigáveis:** erros 400, 401, 403, 404 e 500 (e falha de conexão) aparecem em **toasts** e **alerts** do Bootstrap, não só no console. Um 401 encerra a sessão e reabre o login.
-- **Conteúdo do jogo:** apresentação com leque de cartas, história em capítulos, as cinco regiões em abas (com as cartas de cada região vindas da API), regras em accordion e os dois decks montados a partir das cartas cadastradas.
+- **Conteúdo do jogo:** apresentação com leque de cartas, história em capítulos, as cinco regiões em abas (com as cartas de cada região vindas da API), regras em accordion e os quatro decks montados a partir das cartas cadastradas (as versões novas juntam os próprios monstros com as Magias e Armadilhas do deck original).
 - **Acessibilidade:** HTML semântico (`header`, `nav`, `main`, `section`, `footer`), link “Pular para o conteúdo”, `label` em todos os campos, mensagens de erro ligadas aos campos por `aria-describedby`, `alt` nas imagens, `aria-live` na contagem e nos avisos, foco visível dourado e contraste AA.
 - **Responsivo:** grid do Bootstrap com 2 colunas no celular, 3 em tablets e 4 em telas grandes. Menu colapsável que fecha com **Esc**.
 
@@ -292,7 +292,7 @@ Os cenários abaixo também estão prontos em [`backend/testes.http`](backend/te
 | # | Teste | Resultado esperado |
 |---|---|---|
 | 1 | Clonar em uma pasta nova e seguir o passo a passo acima | API sobe com `npm run dev` e o site abre em `http://localhost:3000` |
-| 2 | Sem login, abrir o site | As 43 cartas aparecem; não há botões de criar, editar ou excluir |
+| 2 | Sem login, abrir o site | As 53 cartas aparecem; não há botões de criar, editar ou excluir |
 | 3 | Sem login, `POST /api/cartas` direto (pelo `testes.http`) | **401** “Token não informado” |
 | 4 | Login com e-mail ou senha errados | Mensagem “E-mail ou senha incorretos” (API: **401**) |
 | 5 | Login como `jogador@desvario.com` | Nome, e-mail e avatar no menu; botão **+ Nova carta** aparece |

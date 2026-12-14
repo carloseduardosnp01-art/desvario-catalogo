@@ -21,7 +21,8 @@ const REGIOES = [
   'Bosque das Horas Tortas', 'Mar de Chá Morno', 'Biblioteca de Portas',
   'Jardim de Xadrez Vivo', 'Cidadela Cinzenta', 'Nosso mundo',
 ];
-const DECKS = ['Sonhadores de Desvario', 'Ordem Cinzenta'];
+// Os dois decks iniciais e as duas versões novas (com os monstros da expansão)
+const DECKS = ['Sonhadores de Desvario', 'Ordem Cinzenta', 'Sonhadores Despertos', 'Ordem do Arquivo'];
 
 const texto = (valor) => String(valor ?? '').trim();
 
