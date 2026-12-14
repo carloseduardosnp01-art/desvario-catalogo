@@ -49,6 +49,7 @@
             <li class="nav-item"><a class="nav-link" href="#inicio">Início</a></li>
             <li class="nav-item"><a class="nav-link" href="#historia">História</a></li>
             <li class="nav-item"><a class="nav-link" href="#catalogo">Catálogo</a></li>
+            <li class="nav-item"><a class="nav-link" href="#favoritas">Favoritas</a></li>
             <li class="nav-item"><a class="nav-link" href="#regras">Regras</a></li>
             <li class="nav-item"><a class="nav-link" href="#decks">Decks</a></li>
             <li class="nav-item"><a class="nav-link" href="#sobre">Sobre o projeto</a></li>
@@ -501,7 +502,7 @@
         <div id="status-catalogo" class="status-area"></div>
 
         <!-- Lista de cartas montada pelo JavaScript a partir da resposta de GET /api/cartas -->
-        <div id="lista-cartas" class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-md-4"></div>
+        <div id="lista-cartas" class="grade-cartas row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-md-4"></div>
 
         <!-- Paginação (montada pelo JavaScript): evita uma rolagem infinita conforme o catálogo cresce -->
         <nav id="paginacao" class="paginacao" aria-label="Páginas do catálogo" hidden></nav>
@@ -509,6 +510,24 @@
         <noscript>
           <div class="alert alert-warning mt-3">O catálogo precisa de JavaScript ativado para carregar as cartas.</div>
         </noscript>
+      </div>
+    </section>
+
+    <!-- ===================== MINHAS FAVORITAS (GET /api/favoritos) ===================== -->
+    <section id="favoritas" class="secao secao-favoritas" aria-labelledby="titulo-favoritas">
+      <div class="container">
+        <h2 id="titulo-favoritas" class="titulo-secao">Minhas cartas favoritas</h2>
+        <p>Toque no <span aria-hidden="true">♡</span> de qualquer carta para guardá-la aqui. As favoritas ficam salvas na sua conta, no banco de dados.</p>
+
+        <!-- Visitantes veem a dica de login; quem está logado vê as suas favoritas -->
+        <p id="dica-favoritas">
+          <button type="button" class="btn btn-link p-0 align-baseline" data-bs-toggle="modal" data-bs-target="#modal-login">Entre</button>
+          para montar a sua coleção de cartas favoritas.
+        </p>
+
+        <p id="contagem-favoritas" class="contagem" aria-live="polite"></p>
+        <div id="status-favoritas" class="status-area"></div>
+        <div id="lista-favoritas" class="grade-cartas row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-md-4"></div>
       </div>
     </section>
 
@@ -800,6 +819,10 @@
             <button type="button" class="btn btn-outline-secondary" id="detalhe-proxima" aria-label="Próxima carta">Próxima ›</button>
           </div>
           <div class="d-flex flex-wrap gap-2">
+            <!-- Favoritar: para qualquer um (visitante é levado ao login) -->
+            <button type="button" class="btn btn-outline-favorito" id="detalhe-favoritar" aria-pressed="false" hidden>
+              <span class="coracao" aria-hidden="true">♡</span> <span class="rotulo-favorita">Favoritar</span>
+            </button>
             <!-- Só aparecem para o dono da carta -->
             <button type="button" class="btn btn-outline-secondary" id="detalhe-editar" hidden
                     data-bs-toggle="modal" data-bs-target="#modal-form-carta">Editar</button>

@@ -11,8 +11,9 @@
      7. Detalhes da carta
      8. Formulário de criar e editar
      9. Exclusão
-    10. Decks e regiões
-    11. Eventos e início
+    10. Favoritas
+    11. Decks e regiões
+    12. Eventos e início
    ========================================================================== */
 
 
@@ -38,6 +39,8 @@ const estado = {
   listaDoModal: [],    // lista percorrida por "Anterior" e "Próxima"
   posicaoNoModal: -1,  // posição da carta aberta dentro dessa lista
   cartaParaExcluir: null,
+  favoritas: [],             // cartas favoritas do usuário logado (GET /api/favoritos)
+  idsFavoritas: new Set(),   // ids dessas cartas, para saber rápido se uma carta é favorita
 };
 
 const $ = (seletor) => document.querySelector(seletor);
@@ -55,6 +58,11 @@ const listaCartas = $("#lista-cartas");
 const statusCatalogo = $("#status-catalogo");
 const contagem = $("#contagem-resultados");
 const paginacao = $("#paginacao");
+
+// Favoritas
+const listaFavoritas = $("#lista-favoritas");
+const statusFavoritas = $("#status-favoritas");
+const contagemFavoritas = $("#contagem-favoritas");
 
 // Formulário da carta
 const formCarta = $("#form-carta");
@@ -141,6 +149,9 @@ const api = {
   login: (dados) => requisitar("/auth/login", enviarJSON("POST", dados)),
   registrar: (dados) => requisitar("/auth/registro", enviarJSON("POST", dados)),
   eu: () => requisitar("/auth/eu"),
+  favoritas: () => requisitar("/favoritos"),
+  favoritar: (id) => requisitar(`/favoritos/${id}`, { method: "POST" }),
+  desfavoritar: (id) => requisitar(`/favoritos/${id}`, { method: "DELETE" }),
 };
 
 
@@ -220,11 +231,14 @@ const salvarSessao = ({ token, usuario }) => {
   estado.usuario = usuario;
   localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ token, usuario }));
   atualizarInterfaceSessao();
+  carregarFavoritas();
 };
 
 const encerrarSessao = () => {
   estado.token = null;
   estado.usuario = null;
+  estado.favoritas = [];
+  estado.idsFavoritas = new Set();
   localStorage.removeItem(CHAVE_SESSAO);
   atualizarInterfaceSessao();
 };
@@ -255,6 +269,7 @@ const atualizarInterfaceSessao = () => {
   $("#usuario-logado").hidden = !logado;
   $("#botao-nova-carta").hidden = !logado;
   $("#dica-login").hidden = logado;
+  $("#dica-favoritas").hidden = logado;
 
   if (logado) {
     $("#usuario-nome").textContent = estado.usuario.nome;
@@ -263,6 +278,7 @@ const atualizarInterfaceSessao = () => {
   }
   if (listaCartas.childElementCount > 0) mostrarPagina(); // mostra ou esconde Editar/Excluir
   if (estado.cartaAberta) atualizarAcoesDetalhes();
+  if (!logado) desenharFavoritas(); // ao sair, a seção volta a mostrar só a dica de login
 };
 
 const abrirLogin = (mensagem = "") => {
@@ -414,8 +430,9 @@ const criarBotaoModal = (texto, classe, alvo, aoClicar) => {
   return botao;
 };
 
-// Monta uma carta do catálogo com createElement
-const criarCarta = (carta) => {
+// Monta uma carta do catálogo com createElement.
+// lista = cartas percorridas por "Anterior"/"Próxima" nos detalhes (padrão: o resultado da busca)
+const criarCarta = (carta, lista = null) => {
   const coluna = criarElemento("div", "col");
   const artigo = criarElemento("article", "card carta h-100");
   artigo.setAttribute("data-moldura", MOLDURAS[carta.categoria]);
@@ -435,10 +452,12 @@ const criarCarta = (carta) => {
   const caixa = criarElemento("div", "card-body carta__caixa-texto");
   caixa.append(criarElemento("p", "carta__tipo", tipo), criarElemento("p", "card-text carta__resumo", carta.resumo));
 
-  const detalhes = criarBotaoModal("Ver detalhes", "btn btn-sm btn-desvario", "#modal-carta", () => abrirDetalhes(carta.id));
+  const detalhes = criarBotaoModal("Ver detalhes", "btn btn-sm btn-desvario", "#modal-carta", () => abrirDetalhes(carta.id, lista));
   detalhes.appendChild(criarElemento("span", "visually-hidden", ` de ${carta.titulo}`));
+  const botoes = criarElemento("div", "carta__botoes");
+  botoes.append(criarBotaoFavorita(carta), detalhes);
   const rodape = criarElemento("div", "card-footer carta__rodape");
-  rodape.append(criarElemento("span", "carta__codigo", codigoDaCarta(carta)), detalhes);
+  rodape.append(criarElemento("span", "carta__codigo", codigoDaCarta(carta)), botoes);
 
   artigo.append(topo, nivel, arte, caixa, rodape);
   if (ehDono(carta)) {
@@ -528,7 +547,7 @@ const mostrarPagina = () => {
   const inicio = (estado.pagina - 1) * CARTAS_POR_PAGINA;
   const cartasDaPagina = estado.resultado.slice(inicio, inicio + CARTAS_POR_PAGINA);
 
-  listaCartas.replaceChildren(...cartasDaPagina.map(criarCarta));
+  listaCartas.replaceChildren(...cartasDaPagina.map((carta) => criarCarta(carta)));
   contagem.textContent = `${total} ${total === 1 ? "carta encontrada" : "cartas encontradas"} · exibindo ${inicio + 1}–${inicio + cartasDaPagina.length}.`;
   desenharPaginacao(totalPaginas);
 };
@@ -573,9 +592,10 @@ const criarBotaoPagina = (rotulo, pagina, descricao, desabilitado, atual = false
 
 /* ---------- 7. Detalhes da carta ---------- */
 
-const abrirDetalhes = async (id) => {
+// lista = cartas percorridas por "Anterior"/"Próxima" (se não vier, usa o resultado da busca ou todas)
+const abrirDetalhes = async (id, lista = null) => {
   const estaNoResultado = estado.resultado.some((carta) => carta.id === id);
-  estado.listaDoModal = estaNoResultado ? estado.resultado : estado.todas;
+  estado.listaDoModal = lista ?? (estaNoResultado ? estado.resultado : estado.todas);
   estado.cartaAberta = null;
   estado.idPedido = id;
   atualizarNavegacao(id);
@@ -636,11 +656,19 @@ const preencherDetalhes = (carta) => {
   texto("#detalhe-autor", `Carta cadastrada por ${carta.autor}.`);
 };
 
-// Editar e Excluir no modal de detalhes: só para o dono da carta
+// Botões do modal de detalhes: Favoritar para todos; Editar e Excluir só para o dono da carta
 const atualizarAcoesDetalhes = () => {
-  const dono = Boolean(estado.cartaAberta) && ehDono(estado.cartaAberta);
+  const carta = estado.cartaAberta;
+  const dono = Boolean(carta) && ehDono(carta);
   $("#detalhe-editar").hidden = !dono;
   $("#detalhe-excluir").hidden = !dono;
+
+  const favoritar = $("#detalhe-favoritar");
+  favoritar.hidden = !carta;
+  if (carta) {
+    favoritar.dataset.favoritaId = carta.id;
+    marcarBotaoFavorita(favoritar, ehFavorita(carta));
+  }
 };
 
 // Botões "Anterior" e "Próxima" e o texto "3 de 33"
@@ -656,7 +684,7 @@ const atualizarNavegacao = (id) => {
 // passo = -1 (anterior) ou +1 (próxima): cada troca faz uma nova requisição
 const navegar = (passo) => {
   const vizinha = estado.listaDoModal[estado.posicaoNoModal + passo];
-  if (vizinha) abrirDetalhes(vizinha.id);
+  if (vizinha) abrirDetalhes(vizinha.id, estado.listaDoModal);
 };
 
 
@@ -797,7 +825,116 @@ const confirmarExclusao = async () => {
 };
 
 
-/* ---------- 10. Decks e regiões ---------- */
+/* ---------- 10. Favoritas ---------- */
+
+const ehFavorita = (carta) => estado.idsFavoritas.has(carta.id);
+
+// Coração cheio (favorita) ou vazio; aria-pressed avisa o leitor de tela se está marcado
+const marcarBotaoFavorita = (botao, favorita) => {
+  botao.setAttribute("aria-pressed", String(favorita));
+  botao.title = favorita ? "Remover das favoritas" : "Adicionar às favoritas";
+  botao.querySelector(".coracao").textContent = favorita ? "♥" : "♡";
+  const rotulo = botao.querySelector(".rotulo-favorita"); // só o botão do modal tem texto
+  if (rotulo) rotulo.textContent = favorita ? "Favorita" : "Favoritar";
+};
+
+// Botão ♡ de cada carta (data-favorita-id permite atualizar todos os corações de uma vez)
+const criarBotaoFavorita = (carta) => {
+  const botao = criarElemento("button", "btn btn-sm btn-favorito");
+  botao.type = "button";
+  botao.dataset.favoritaId = carta.id;
+  botao.setAttribute("aria-label", `Favoritar ${carta.titulo}`);
+  const coracao = criarElemento("span", "coracao");
+  coracao.setAttribute("aria-hidden", "true");
+  botao.appendChild(coracao);
+  marcarBotaoFavorita(botao, ehFavorita(carta));
+  botao.addEventListener("click", () => alternarFavorita(carta, botao));
+  return botao;
+};
+
+// Atualiza todos os corações da página (catálogo, favoritas e modal) sem redesenhar as cartas
+const atualizarBotoesFavorita = () => {
+  document.querySelectorAll("[data-favorita-id]").forEach((botao) => {
+    marcarBotaoFavorita(botao, estado.idsFavoritas.has(Number(botao.dataset.favoritaId)));
+  });
+};
+
+// Busca as favoritas do usuário logado (GET /api/favoritos)
+const carregarFavoritas = async () => {
+  if (!estado.usuario) {
+    desenharFavoritas();
+    atualizarBotoesFavorita();
+    return;
+  }
+  const tokenDoPedido = estado.token;
+  mostrarCarregando(statusFavoritas, "Carregando as suas favoritas…");
+  try {
+    const favoritas = await api.favoritas();
+    if (estado.token !== tokenDoPedido) return; // o usuário saiu ou trocou de conta enquanto esperava
+    estado.favoritas = favoritas;
+    estado.idsFavoritas = new Set(favoritas.map((carta) => carta.id));
+    desenharFavoritas();
+    atualizarBotoesFavorita();
+  } catch (erro) {
+    if (estado.token !== tokenDoPedido) return;
+    if (erro.status === 401) {
+      tratarErro(erro);
+      return;
+    }
+    listaFavoritas.replaceChildren();
+    mostrarErro(statusFavoritas, "Não foi possível carregar as suas favoritas.", erro.message, carregarFavoritas);
+  }
+};
+
+// Desenha a seção "Minhas cartas favoritas"
+const desenharFavoritas = () => {
+  const total = estado.favoritas.length;
+  listaFavoritas.replaceChildren(...estado.favoritas.map((carta) => criarCarta(carta, estado.favoritas)));
+  contagemFavoritas.textContent = total > 0
+    ? `${total} ${total === 1 ? "carta favorita" : "cartas favoritas"}.`
+    : "";
+
+  if (estado.usuario && total === 0) {
+    const bloco = criarElemento("div", "estado estado--vazio");
+    bloco.setAttribute("role", "status");
+    const link = criarElemento("a", "btn btn-outline-secondary", "Ir para o catálogo");
+    link.href = "#catalogo";
+    bloco.append(criarElemento("p", "", "Você ainda não favoritou nenhuma carta. Toque no ♡ de uma carta para guardá-la aqui."), link);
+    statusFavoritas.replaceChildren(bloco);
+  } else {
+    statusFavoritas.replaceChildren();
+  }
+};
+
+// Favoritar (POST) ou desfavoritar (DELETE). Visitante é levado ao login.
+const alternarFavorita = async (carta, botao) => {
+  if (!estado.usuario) {
+    bootstrap.Modal.getInstance($("#modal-carta"))?.hide(); // se veio do modal de detalhes, fecha antes
+    abrirLogin("Entre na sua conta para favoritar cartas.");
+    return;
+  }
+  const eraFavorita = ehFavorita(carta);
+  botao.disabled = true;
+  try {
+    if (eraFavorita) {
+      await api.desfavoritar(carta.id);
+    } else {
+      await api.favoritar(carta.id);
+    }
+    avisar(eraFavorita
+      ? `"${carta.titulo}" saiu das suas favoritas.`
+      : `"${carta.titulo}" foi para as suas favoritas!`);
+    await carregarFavoritas();
+  } catch (erro) {
+    if (erro.status === 401) bootstrap.Modal.getInstance($("#modal-carta"))?.hide();
+    tratarErro(erro);
+  } finally {
+    botao.disabled = false;
+  }
+};
+
+
+/* ---------- 11. Decks e regiões ---------- */
 
 const somarCopias = (cartas) => cartas.reduce((soma, carta) => soma + carta.copias, 0);
 
@@ -814,8 +951,8 @@ const carregarTodas = async () => {
   }
 };
 
-// Depois de criar, editar ou excluir: atualiza o catálogo, os decks e as regiões ao mesmo tempo
-const recarregarCartas = () => Promise.all([carregarCatalogo(true), carregarTodas()]);
+// Depois de criar, editar ou excluir: atualiza o catálogo, os decks, as regiões e as favoritas ao mesmo tempo
+const recarregarCartas = () => Promise.all([carregarCatalogo(true), carregarTodas(), carregarFavoritas()]);
 
 const desenharDecks = () => {
   document.querySelectorAll("[data-deck]").forEach((painel) => {
@@ -882,7 +1019,7 @@ const criarCartaDaRegiao = (carta) => {
 };
 
 
-/* ---------- 11. Eventos e início ---------- */
+/* ---------- 12. Eventos e início ---------- */
 
 // Busca a cada tecla (com uma pequena espera) e filtros a cada mudança
 campoBusca.addEventListener("input", buscarAoDigitar);
@@ -908,6 +1045,7 @@ formCarta.addEventListener("submit", salvarCarta);
 $("#detalhe-editar").addEventListener("click", () => prepararFormulario(estado.cartaAberta));
 $("#detalhe-excluir").addEventListener("click", () => prepararExclusao(estado.cartaAberta));
 $("#botao-confirmar-exclusao").addEventListener("click", confirmarExclusao);
+$("#detalhe-favoritar").addEventListener("click", (evento) => alternarFavorita(estado.cartaAberta, evento.currentTarget));
 
 // Detalhes
 $("#detalhe-anterior").addEventListener("click", () => navegar(-1));
@@ -933,7 +1071,7 @@ document.addEventListener("keydown", (evento) => {
   }
 });
 
-// Início: recupera a sessão salva e carrega as cartas da API
+// Início: recupera a sessão salva (e as favoritas dela) e carrega as cartas da API
 const iniciar = async () => {
   atualizarInterfaceSessao();
   await restaurarSessao();
