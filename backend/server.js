@@ -5,6 +5,7 @@ import cors from 'cors';
 import { fileURLToPath } from 'node:url';
 import authRoutes from './routes/auth.js';
 import cartasRoutes from './routes/cartas.js';
+import favoritosRoutes from './routes/favoritos.js';
 import { rotaNaoEncontrada, tratarErros } from './middlewares/erros.js';
 
 // Sem o segredo não dá para assinar os tokens: avisa logo em vez de falhar no primeiro login
@@ -33,6 +34,7 @@ app.use(express.static(PASTA_FRONTEND));
 // Rotas da API e tratamento de erros (sempre por último)
 app.use('/api/auth', authRoutes);
 app.use('/api/cartas', cartasRoutes);
+app.use('/api/favoritos', favoritosRoutes);
 app.use('/api', rotaNaoEncontrada);
 app.use(tratarErros);
 

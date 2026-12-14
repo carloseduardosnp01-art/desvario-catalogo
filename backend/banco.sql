@@ -15,7 +15,8 @@ CREATE DATABASE IF NOT EXISTS desvario
 
 USE desvario;
 
--- Recria as tabelas do zero (a de cartas primeiro, por causa da chave estrangeira)
+-- Recria as tabelas do zero (primeiro as que têm chave estrangeira)
+DROP TABLE IF EXISTS favoritos;
 DROP TABLE IF EXISTS cartas;
 DROP TABLE IF EXISTS usuarios;
 
@@ -56,6 +57,21 @@ CREATE TABLE cartas (
   criado_em       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_cartas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- Favoritos: liga um usuário às cartas que ele favoritou (muitos para muitos).
+-- A chave primária dupla impede favoritar a mesma carta duas vezes.
+-- ---------------------------------------------------------------------
+CREATE TABLE favoritos (
+  usuario_id  INT       NOT NULL,
+  carta_id    INT       NOT NULL,
+  criado_em   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (usuario_id, carta_id),
+  CONSTRAINT fk_favoritos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_favoritos_carta FOREIGN KEY (carta_id) REFERENCES cartas(id)
     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -106,3 +122,11 @@ VALUES
   (31, 'Decreto do Recolher', 'Magia', 'Magia Contínua', NULL, NULL, NULL, NULL, NULL, 'Muda a posição de batalha de um monstro do oponente a cada turno.', 'Uma vez por turno: escolha 1 monstro com a face para cima que o oponente controla e mude a posição de batalha dele.', NULL, 'Cidadela Cinzenta', 'Ordem Cinzenta', 2, 'img/cartas/dsv-031-decreto-do-recolher.webp', 'Pergaminho oficial pregado num muro cinza, letras rígidas e selo de cera. Sombras de criaturas coloridas se encolhem e se escondem.', 1),
   (32, 'Fila de Espera', 'Armadilha', 'Armadilha Contínua', NULL, NULL, NULL, NULL, NULL, 'Monstros recém-invocados pelo oponente precisam esperar para atacar.', 'Os monstros invocados pelo oponente não podem declarar ataque no turno em que foram invocados.', NULL, 'Cidadela Cinzenta', 'Ordem Cinzenta', 2, 'img/cartas/dsv-032-fila-de-espera.webp', 'Fila de criaturas coloridas de Desvario, entediadas, esperando diante de um guichê fechado com a placa ''VOLTE AMANHÃ''. Relógio de parede parado.', 1),
   (33, 'Auditoria Surpresa', 'Armadilha', 'Armadilha Normal', NULL, NULL, NULL, NULL, NULL, 'Armadilha que destrói um monstro forte assim que ele é invocado.', 'Quando o oponente Invocar por Invocação-Normal um monstro com 1500 ou mais de ATK: destrua esse monstro.', NULL, 'Cidadela Cinzenta', 'Ordem Cinzenta', 3, 'img/cartas/dsv-033-auditoria-surpresa.webp', 'Alçapão se abrindo no chão sob um monstro colorido, com três auditores cinzentos de prancheta surgindo de baixo, anotando tudo.', 1);
+
+-- ---------------------------------------------------------------------
+-- Algumas favoritas de exemplo do Jogador Convidado
+-- ---------------------------------------------------------------------
+INSERT INTO favoritos (usuario_id, carta_id) VALUES
+  (2, 6),
+  (2, 13),
+  (2, 14);

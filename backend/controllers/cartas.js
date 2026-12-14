@@ -32,7 +32,7 @@ const inteiroEntre = (valor, minimo, maximo) => {
 };
 
 // O id da rota precisa ser um número inteiro positivo ("1abc" não vale)
-const idValido = (id) => /^[1-9]\d*$/.test(id);
+export const idValido = (id) => /^[1-9]\d*$/.test(id);
 
 // Parâmetro da query string como texto (se vier repetido, ?deck=a&deck=b, usa o primeiro)
 const parametro = (valor) => texto(Array.isArray(valor) ? valor[0] : valor);
@@ -104,7 +104,7 @@ const buscarCartaDoUsuario = async (req, res) => {
 };
 
 // Consulta base: a carta + o nome do usuário que a criou (JOIN pela chave estrangeira)
-const SELECT_CARTAS = `
+export const SELECT_CARTAS = `
   SELECT c.*, u.nome AS autor
   FROM cartas c
   JOIN usuarios u ON u.id = c.usuario_id`;

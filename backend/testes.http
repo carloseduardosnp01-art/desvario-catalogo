@@ -133,7 +133,7 @@ Content-Type: application/json
 
 { "titulo": "Tentando editar carta alheia" }
 
-### Atualizar carta inexistente → 400 (corpo incompleto) ou 404 (corpo válido)
+### Atualizar carta inexistente → 404 (a existência é conferida antes dos dados)
 PUT {{api}}/cartas/9999
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -147,6 +147,32 @@ Authorization: Bearer {{token}}
 ### Excluir de novo → 404
 DELETE {{api}}/cartas/{{novaId}}
 Authorization: Bearer {{token}}
+
+### ---------- Favoritas (cada usuário tem as suas) ----------
+
+### Listar favoritas SEM token → 401
+GET {{api}}/favoritos
+
+### Listar as minhas favoritas → 200 (o Jogador já começa com 3)
+GET {{api}}/favoritos
+Authorization: Bearer {{token}}
+
+### Favoritar uma carta → 201 (se já era favorita: 200)
+POST {{api}}/favoritos/5
+Authorization: Bearer {{token}}
+
+### Favoritar carta inexistente → 404
+POST {{api}}/favoritos/9999
+Authorization: Bearer {{token}}
+
+### Tirar das favoritas → 204
+DELETE {{api}}/favoritos/5
+Authorization: Bearer {{token}}
+
+### Tirar de novo → 404 (não está mais nas favoritas)
+DELETE {{api}}/favoritos/5
+Authorization: Bearer {{token}}
+
 
 ### Rota inexistente → 404
 GET {{api}}/qualquer-coisa
