@@ -28,7 +28,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
           integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
           crossorigin="anonymous" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/main.js" defer></script>
 </head>
 <body>
   <a class="visually-hidden-focusable pular-link" href="#conteudo">Pular para o conteúdo</a>
@@ -53,6 +53,20 @@
             <li class="nav-item"><a class="nav-link" href="#decks">Decks</a></li>
             <li class="nav-item"><a class="nav-link" href="#sobre">Sobre o projeto</a></li>
           </ul>
+
+          <!-- Sessão: "Entrar" para visitantes; nome, e-mail e "Sair" para quem está logado -->
+          <div class="sessao ms-lg-3 my-2 my-lg-0">
+            <button type="button" id="botao-entrar" class="btn btn-desvario btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#modal-login">Entrar</button>
+            <div id="usuario-logado" class="usuario-logado" hidden>
+              <span class="avatar" id="usuario-avatar" aria-hidden="true"></span>
+              <span class="usuario-logado__dados">
+                <strong id="usuario-nome"></strong>
+                <small id="usuario-email"></small>
+              </span>
+              <button type="button" id="botao-sair" class="btn btn-outline-light btn-sm">Sair</button>
+            </div>
+          </div>
         </div>
       </div>
     </nav>
@@ -413,21 +427,40 @@
         <h2 id="titulo-catalogo" class="titulo-secao">Catálogo de cartas</h2>
         <p>Pesquise pelo nome ou pelo texto da carta, filtre por categoria, atributo ou deck e abra uma carta para ver todos os detalhes.</p>
 
+        <!-- Visitantes veem a dica de login; quem está logado vê o botão de criar carta -->
+        <div class="barra-catalogo">
+          <p class="mb-0" id="dica-login">
+            Visitantes podem consultar todo o catálogo.
+            <button type="button" class="btn btn-link p-0 align-baseline" data-bs-toggle="modal" data-bs-target="#modal-login">Entre</button>
+            para criar, editar e excluir as suas próprias cartas.
+          </p>
+          <button type="button" id="botao-nova-carta" class="btn btn-desvario" hidden
+                  data-bs-toggle="modal" data-bs-target="#modal-form-carta">+ Nova carta</button>
+        </div>
+
         <form id="form-filtros" class="row g-3 align-items-end painel-filtros" role="search" aria-label="Buscar e filtrar cartas" novalidate>
-          <div class="col-12 col-lg-6">
+          <div class="col-12 col-lg-5">
             <label for="filtro-busca" class="form-label">Buscar carta</label>
             <input type="search" id="filtro-busca" name="busca" class="form-control"
-                   placeholder="Ex.: dragão, chá, DSV-013" autocomplete="off">
+                   placeholder="Ex.: dragão, chá, tinta" autocomplete="off">
           </div>
-          <div class="col-12 col-sm-6 col-lg-3">
-            <label for="filtro-ordem" class="form-label">Ordenar por</label>
-            <select id="filtro-ordem" name="ordem" class="form-select">
-              <option value="codigo">Código</option>
-              <option value="nivel-desc">Maior Nível</option>
-              <option value="nivel-asc">Menor Nível</option>
+          <div class="col-6 col-lg-3">
+            <label for="filtro-campo" class="form-label">Ordenar por</label>
+            <select id="filtro-campo" name="campo" class="form-select">
+              <option value="id">Código</option>
+              <option value="titulo">Nome</option>
+              <option value="nivel">Nível</option>
+              <option value="atk">ATK</option>
             </select>
           </div>
-          <div class="col-12 col-sm-6 col-lg-3">
+          <div class="col-6 col-lg-2">
+            <label for="filtro-ordem" class="form-label">Ordem</label>
+            <select id="filtro-ordem" name="ordem" class="form-select">
+              <option value="asc">Crescente</option>
+              <option value="desc">Decrescente</option>
+            </select>
+          </div>
+          <div class="col-12 col-lg-2">
             <button type="button" id="botao-limpar" class="btn btn-outline-secondary w-100">Limpar filtros</button>
           </div>
           <div class="col-12 col-sm-4">
@@ -467,7 +500,7 @@
         <!-- Estados da interface: carregando, vazio e erro (preenchido pelo JavaScript) -->
         <div id="status-catalogo" class="status-area"></div>
 
-        <!-- Lista de cartas construída a partir de data/cartas.json -->
+        <!-- Lista de cartas montada pelo JavaScript a partir da resposta de GET /api/cartas -->
         <div id="lista-cartas" class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-md-4"></div>
 
         <!-- Paginação (montada pelo JavaScript): evita uma rolagem infinita conforme o catálogo cresce -->
@@ -611,7 +644,7 @@
     <section id="decks" class="secao secao-decks" aria-labelledby="titulo-decks">
       <div class="container">
         <h2 id="titulo-decks" class="titulo-secao">Decks iniciais</h2>
-        <p>Os dois decks prontos têm 40 cartas cada. Cada pilha mostra quantas cópias da carta estão no deck; selecione uma carta para ver os detalhes.</p>
+        <p>Os decks reúnem as cartas cadastradas no catálogo. Cada pilha mostra quantas cópias da carta estão no deck; selecione uma carta para ver os detalhes.</p>
 
         <ul class="nav nav-pills mb-3" id="abas-decks" role="tablist">
           <li class="nav-item" role="presentation">
@@ -639,18 +672,19 @@
         <div class="row g-4">
           <section class="col-12 col-md-6 col-xl-3">
             <h3 class="h6">O que é</h3>
-            <p>Catálogo interativo das cartas de <em>Desvario</em>, um jogo de duelo de cartas autoral. É o projeto da disciplina de Desenvolvimento Web (UNEMAT) e vai evoluir ao longo do semestre até um jogo completo.</p>
+            <p>Aplicação full-stack das cartas de <em>Desvario</em>, um jogo de duelo de cartas autoral: qualquer visitante consulta o catálogo, e quem tem conta cria, edita e exclui as suas próprias cartas. Projeto de Desenvolvimento Web (UNEMAT).</p>
           </section>
           <section class="col-12 col-md-6 col-xl-3">
             <h3 class="h6">Como funciona</h3>
-            <p>A lista de cartas é carregada por AJAX (XMLHttpRequest) de <code>data/cartas.json</code>. Ao abrir uma carta, uma nova requisição busca os detalhes em <code>data/cartas/{id}.json</code>. Busca, filtros, ordenação e paginação funcionam sem recarregar a página.</p>
+            <p>O frontend consome a API própria (<code>/api/cartas</code>) com <code>fetch</code> e <code>async/await</code>. A busca, os filtros e a ordenação são feitos no banco MySQL pela query string. Criar, editar e excluir exigem login com token JWT, e tudo acontece sem recarregar a página.</p>
           </section>
           <section class="col-12 col-md-6 col-xl-3">
             <h3 class="h6">Tecnologias</h3>
             <ul>
-              <li>HTML5 semântico e CSS3</li>
-              <li>JavaScript: DOM, eventos, callbacks e métodos de vetores</li>
-              <li>Bootstrap 5.3: grid, navbar, cards, formulário, modal, accordion, abas, collapse e paginação</li>
+              <li>Frontend: HTML5 semântico, CSS3, JavaScript (fetch, async/await) e Bootstrap 5.3</li>
+              <li>Backend: Node.js, Express e ES Modules</li>
+              <li>Banco: MySQL com mysql2/promise</li>
+              <li>Autenticação: JWT e senhas com bcrypt</li>
             </ul>
           </section>
           <section class="col-12 col-md-6 col-xl-3">
@@ -660,6 +694,7 @@
               <li><strong>Regras:</strong> inspiradas no Yu-Gi-Oh! clássico</li>
               <li><strong>Logo e ilustrações:</strong> gerados por IA a partir de descrições autorais</li>
               <li><strong>Interface:</strong> Bootstrap 5 e fontes do Google Fonts</li>
+              <li><strong>Desenvolvimento:</strong> Carlos Eduardo Pena Fiel Menon de Freitas</li>
             </ul>
           </section>
         </div>
@@ -720,7 +755,7 @@
                   <span class="icone-atributo" id="detalhe-atributo" role="img"></span>
                 </div>
                 <p class="carta__nivel" id="detalhe-nivel"></p>
-                <img class="carta__arte" id="detalhe-arte" src="img/cartas/dsv-006-sonhador-de-tinta.webp" alt="" width="640" height="640">
+                <img class="carta__arte" id="detalhe-arte" src="img/cartas/sem-arte.svg" alt="" width="640" height="640">
                 <div class="card-body carta__caixa-texto">
                   <p class="carta__tipo" id="detalhe-tipo"></p>
                   <p class="carta__texto" id="detalhe-texto"></p>
@@ -729,7 +764,7 @@
               </article>
             </div>
 
-            <!-- Informações adicionais (vindas de data/cartas/{id}.json) -->
+            <!-- Informações vindas de GET /api/cartas/:id -->
             <div class="col-12 col-md-7">
               <dl class="row ficha">
                 <div class="col-6 col-lg-4"><dt>Código</dt><dd id="detalhe-codigo"></dd></div>
@@ -753,7 +788,7 @@
               <section aria-labelledby="titulo-arte">
                 <h3 class="h6 titulo-ficha" id="titulo-arte">Sobre a ilustração</h3>
                 <p id="detalhe-descricao-arte"></p>
-                <p class="small text-body-secondary mb-0" id="detalhe-credito"></p>
+                <p class="small text-body-secondary mb-0" id="detalhe-autor"></p>
               </section>
             </div>
           </div>
@@ -764,11 +799,247 @@
             <span class="posicao-carta" id="detalhe-posicao"></span>
             <button type="button" class="btn btn-outline-secondary" id="detalhe-proxima" aria-label="Próxima carta">Próxima ›</button>
           </div>
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          <div class="d-flex flex-wrap gap-2">
+            <!-- Só aparecem para o dono da carta -->
+            <button type="button" class="btn btn-outline-secondary" id="detalhe-editar" hidden
+                    data-bs-toggle="modal" data-bs-target="#modal-form-carta">Editar</button>
+            <button type="button" class="btn btn-outline-danger" id="detalhe-excluir" hidden
+                    data-bs-toggle="modal" data-bs-target="#modal-confirmar">Excluir</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- ===================== MODAL DE LOGIN E CADASTRO ===================== -->
+  <div class="modal fade" id="modal-login" tabindex="-1" aria-labelledby="modal-login-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="modal-login-titulo">Entrar em Desvario</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="nav nav-pills nav-fill mb-3" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="aba-entrar" data-bs-toggle="pill" data-bs-target="#painel-entrar"
+                      type="button" role="tab" aria-controls="painel-entrar" aria-selected="true">Entrar</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="aba-registro" data-bs-toggle="pill" data-bs-target="#painel-registro"
+                      type="button" role="tab" aria-controls="painel-registro" aria-selected="false">Criar conta</button>
+            </li>
+          </ul>
+
+          <!-- Mensagens de erro do login ou do cadastro -->
+          <div id="login-alerta" class="alert alert-danger" role="alert" hidden></div>
+
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="painel-entrar" role="tabpanel" aria-labelledby="aba-entrar" tabindex="0">
+              <form id="form-login" novalidate>
+                <div class="mb-3">
+                  <label for="login-email" class="form-label">E-mail</label>
+                  <input type="email" id="login-email" name="email" class="form-control" autocomplete="username" required aria-describedby="erro-login-email">
+                  <div class="invalid-feedback" id="erro-login-email"></div>
+                </div>
+                <div class="mb-3">
+                  <label for="login-senha" class="form-label">Senha</label>
+                  <input type="password" id="login-senha" name="senha" class="form-control" autocomplete="current-password" required aria-describedby="erro-login-senha">
+                  <div class="invalid-feedback" id="erro-login-senha"></div>
+                </div>
+                <button type="submit" class="btn btn-desvario w-100">Entrar</button>
+              </form>
+              <p class="small text-body-secondary mt-3 mb-0">
+                Conta de teste: <code>jogador@desvario.com</code> · senha <code>desvario123</code>
+              </p>
+            </div>
+
+            <div class="tab-pane fade" id="painel-registro" role="tabpanel" aria-labelledby="aba-registro" tabindex="0">
+              <form id="form-registro" novalidate>
+                <div class="mb-3">
+                  <label for="registro-nome" class="form-label">Nome</label>
+                  <input type="text" id="registro-nome" name="nome" class="form-control" autocomplete="name" required minlength="2" maxlength="80" aria-describedby="erro-registro-nome">
+                  <div class="invalid-feedback" id="erro-registro-nome"></div>
+                </div>
+                <div class="mb-3">
+                  <label for="registro-email" class="form-label">E-mail</label>
+                  <input type="email" id="registro-email" name="email" class="form-control" autocomplete="email" required aria-describedby="erro-registro-email">
+                  <div class="invalid-feedback" id="erro-registro-email"></div>
+                </div>
+                <div class="mb-3">
+                  <label for="registro-senha" class="form-label">Senha (mínimo de 6 caracteres)</label>
+                  <input type="password" id="registro-senha" name="senha" class="form-control" autocomplete="new-password" required minlength="6" aria-describedby="erro-registro-senha">
+                  <div class="invalid-feedback" id="erro-registro-senha"></div>
+                </div>
+                <button type="submit" class="btn btn-desvario w-100">Criar conta e entrar</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DO FORMULÁRIO (criar e editar) ===================== -->
+  <div class="modal fade" id="modal-form-carta" tabindex="-1" aria-labelledby="modal-form-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="modal-form-titulo">Nova carta</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="form-carta-alerta" class="alert alert-danger" role="alert" hidden></div>
+
+          <!-- O mesmo formulário cria (id vazio) e edita (id preenchido) -->
+          <form id="form-carta" class="row g-3" novalidate>
+            <input type="hidden" id="carta-id" name="id">
+
+            <div class="col-12 col-md-8">
+              <label for="carta-titulo" class="form-label">Nome da carta *</label>
+              <input type="text" id="carta-titulo" name="titulo" class="form-control" required minlength="3" maxlength="80" aria-describedby="erro-titulo">
+              <div class="invalid-feedback" id="erro-titulo"></div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="carta-copias" class="form-label">Cópias no deck *</label>
+              <input type="number" id="carta-copias" name="copias" class="form-control" required min="1" max="3" value="1" aria-describedby="erro-copias">
+              <div class="invalid-feedback" id="erro-copias"></div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="carta-categoria" class="form-label">Categoria *</label>
+              <select id="carta-categoria" name="categoria" class="form-select" required aria-describedby="erro-categoria">
+                <option value="Monstro Normal">Monstro Normal</option>
+                <option value="Monstro de Efeito">Monstro de Efeito</option>
+                <option value="Magia">Magia</option>
+                <option value="Armadilha">Armadilha</option>
+              </select>
+              <div class="invalid-feedback" id="erro-categoria"></div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="carta-subtipo" class="form-label">Subtipo *</label>
+              <select id="carta-subtipo" name="subtipo" class="form-select" required aria-describedby="erro-subtipo"></select>
+              <div class="invalid-feedback" id="erro-subtipo"></div>
+            </div>
+
+            <!-- Campos que só existem em monstros (aparecem conforme a categoria) -->
+            <fieldset id="campos-monstro" class="col-12">
+              <legend class="h6 titulo-ficha">Dados do monstro</legend>
+              <div class="row g-3">
+                <div class="col-6 col-md-4">
+                  <label for="carta-atributo" class="form-label">Atributo *</label>
+                  <select id="carta-atributo" name="atributo" class="form-select" aria-describedby="erro-atributo">
+                    <option value="CHÁ">Chá</option>
+                    <option value="TEMPO">Tempo</option>
+                    <option value="TINTA">Tinta</option>
+                    <option value="ESPELHO">Espelho</option>
+                    <option value="FOLHA">Folha</option>
+                    <option value="CINZA">Cinza</option>
+                  </select>
+                  <div class="invalid-feedback" id="erro-atributo"></div>
+                </div>
+                <div class="col-6 col-md-4">
+                  <label for="carta-nivel" class="form-label">Nível (1 a 12) *</label>
+                  <input type="number" id="carta-nivel" name="nivel" class="form-control" min="1" max="12" aria-describedby="erro-nivel">
+                  <div class="invalid-feedback" id="erro-nivel"></div>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="carta-tipo-monstro" class="form-label">Tipo do monstro *</label>
+                  <input type="text" id="carta-tipo-monstro" name="tipo_monstro" class="form-control" maxlength="30" placeholder="Ex.: Fera, Sonhador" aria-describedby="erro-tipo_monstro">
+                  <div class="invalid-feedback" id="erro-tipo_monstro"></div>
+                </div>
+                <div class="col-6">
+                  <label for="carta-atk" class="form-label">ATK (0 a 5000) *</label>
+                  <input type="number" id="carta-atk" name="atk" class="form-control" min="0" max="5000" step="50" aria-describedby="erro-atk">
+                  <div class="invalid-feedback" id="erro-atk"></div>
+                </div>
+                <div class="col-6">
+                  <label for="carta-def" class="form-label">DEF (0 a 5000) *</label>
+                  <input type="number" id="carta-def" name="def" class="form-control" min="0" max="5000" step="50" aria-describedby="erro-def">
+                  <div class="invalid-feedback" id="erro-def"></div>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="col-12">
+              <label for="carta-resumo" class="form-label">Resumo (aparece no catálogo) *</label>
+              <textarea id="carta-resumo" name="resumo" class="form-control" rows="2" required minlength="10" maxlength="255" aria-describedby="erro-resumo"></textarea>
+              <div class="invalid-feedback" id="erro-resumo"></div>
+            </div>
+            <div class="col-12">
+              <label for="carta-efeito" class="form-label" id="rotulo-efeito">Efeito *</label>
+              <textarea id="carta-efeito" name="efeito" class="form-control" rows="2" maxlength="1000" aria-describedby="erro-efeito"></textarea>
+              <div class="invalid-feedback" id="erro-efeito"></div>
+            </div>
+            <div class="col-12">
+              <label for="carta-historia" class="form-label">Texto de história (opcional)</label>
+              <textarea id="carta-historia" name="historia" class="form-control" rows="2" maxlength="1000"></textarea>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="carta-regiao" class="form-label">Região *</label>
+              <select id="carta-regiao" name="regiao" class="form-select" required aria-describedby="erro-regiao">
+                <option value="Bosque das Horas Tortas">Bosque das Horas Tortas</option>
+                <option value="Mar de Chá Morno">Mar de Chá Morno</option>
+                <option value="Biblioteca de Portas">Biblioteca de Portas</option>
+                <option value="Jardim de Xadrez Vivo">Jardim de Xadrez Vivo</option>
+                <option value="Cidadela Cinzenta">Cidadela Cinzenta</option>
+                <option value="Nosso mundo">Nosso mundo</option>
+              </select>
+              <div class="invalid-feedback" id="erro-regiao"></div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="carta-deck" class="form-label">Deck *</label>
+              <select id="carta-deck" name="deck" class="form-select" required aria-describedby="erro-deck">
+                <option value="Sonhadores de Desvario">Sonhadores de Desvario</option>
+                <option value="Ordem Cinzenta">Ordem Cinzenta</option>
+              </select>
+              <div class="invalid-feedback" id="erro-deck"></div>
+            </div>
+
+            <div class="col-12">
+              <label for="carta-imagem" class="form-label">Imagem (opcional)</label>
+              <input type="text" id="carta-imagem" name="imagem" class="form-control" maxlength="255"
+                     placeholder="https://... ou img/cartas/arquivo.webp" aria-describedby="erro-imagem ajuda-imagem">
+              <div class="form-text" id="ajuda-imagem">Sem imagem, a carta usa a arte padrão de Desvario.</div>
+              <div class="invalid-feedback" id="erro-imagem"></div>
+            </div>
+            <div class="col-12">
+              <label for="carta-descricao-arte" class="form-label">Descrição da ilustração (opcional)</label>
+              <textarea id="carta-descricao-arte" name="descricao_arte" class="form-control" rows="2" maxlength="1000"></textarea>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" form="form-carta" class="btn btn-desvario" id="botao-salvar-carta">Salvar carta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DE CONFIRMAÇÃO DE EXCLUSÃO ===================== -->
+  <div class="modal fade" id="modal-confirmar" tabindex="-1" aria-labelledby="modal-confirmar-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-confirmar-titulo">Excluir carta</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0" id="texto-confirmar"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="botao-confirmar-exclusao">Excluir definitivamente</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== AVISOS (toasts do Bootstrap) ===================== -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="avisos"></div>
 
 </body>
 </html>

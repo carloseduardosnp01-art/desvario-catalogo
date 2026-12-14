@@ -1077,6 +1077,75 @@ a {
   outline-offset: 2px;
 }
 
+/* ---------- Sessão do usuário (no menu) ---------- */
+.sessao {
+  display: flex;
+  align-items: center;
+}
+
+.usuario-logado {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: #fff;
+}
+
+.usuario-logado[hidden] {
+  display: none;
+}
+
+/* Avatar com a inicial do nome */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--dourado);
+  color: var(--roxo-escuro);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+}
+
+.usuario-logado__dados {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.usuario-logado__dados small {
+  color: #ddd3ee;
+}
+
+/* ---------- Barra acima do catálogo (dica de login ou botão "Nova carta") ---------- */
+.barra-catalogo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+
+.barra-catalogo [hidden] {
+  display: none;
+}
+
+/* Botões "Editar" e "Excluir" nas cartas do próprio usuário */
+.carta__acoes {
+  display: flex;
+  gap: .4rem;
+  margin-top: .4rem;
+}
+
+.carta__acoes .btn {
+  flex: 1;
+}
+
+#campos-monstro[hidden] {
+  display: none;
+}
+
 /* ---------- SVG inline ---------- */
 
 /* Ícones dos botões do topo: giram de leve no hover */
