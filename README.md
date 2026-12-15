@@ -377,3 +377,4 @@ O arquivo é dividido em blocos numerados, todos com arrow functions:
 | [Express](https://expressjs.com/), [mysql2](https://github.com/sidorares/node-mysql2), [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken), [bcryptjs](https://github.com/dcodeIO/bcrypt.js), [cors](https://github.com/expressjs/cors), [dotenv](https://github.com/motdotla/dotenv) e [nodemon](https://nodemon.io/) | npm | MIT |
 | Estrutura de regras (Nível, Tributo, Magias e Armadilhas) | Inspirada em *Yu-Gi-Oh!* (Konami). Projeto acadêmico, sem fins comerciais e sem uso de marcas, nomes ou imagens do jogo original | — |
 | Ferramentas | VS Code, DevTools do navegador, WampServer (MySQL) e REST Client | — |
+| Assistente de programação | Claude Code (Anthropic), usado como auxílio no desenvolvimento: sugestões de código, revisão e testes. | — |
